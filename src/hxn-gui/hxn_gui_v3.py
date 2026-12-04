@@ -4375,6 +4375,9 @@ class Ui(QtWidgets.QMainWindow):
         """
         for btn in (self.pb_start_pump, self.pb_start_vent, self.pb_auto_he_fill):
             btn.setEnabled(enabled)
+        if enabled:
+            # no process running -> pressure plot shows all reference lines
+            self.sample_exchange_process = None
 
     def read_chamber_pressure(self):
         """Read the microscope chamber pressure.
@@ -4424,6 +4427,7 @@ class Ui(QtWidgets.QMainWindow):
                 pass
             #panda_zero_all_encoders(si)
             self.set_sample_exchange_buttons_enabled(False)
+            self.sample_exchange_process = "pump"
             # reset the progress bar
             self.prb_sample_exchange.reset()
 
@@ -4479,6 +4483,7 @@ class Ui(QtWidgets.QMainWindow):
 
         if choice == QMessageBox.Yes:
             self.set_sample_exchange_buttons_enabled(False)
+            self.sample_exchange_process = "vent"
             try:
                 if self.microscope_profiles["active"] == "ZP":
                     RE(zps_kill_piezos())
@@ -4516,6 +4521,7 @@ class Ui(QtWidgets.QMainWindow):
     def he_backfill_in_thread(self,target_pressure = 250):
 
         self.set_sample_exchange_buttons_enabled(False)
+        self.sample_exchange_process = "backfill"
         QtTest.QTest.qWait(10000)
 
         #open he valve
@@ -4630,11 +4636,15 @@ class Ui(QtWidgets.QMainWindow):
                                 symbolSize=10,
                                 symbolBrush=(255, 0, 0, 0))
 
-        self.pressure_plot.addItem(vent_line)
-        self.pressure_plot.addItem(he_line)
-        self.pressure_plot.addItem(vac_line)
-        self.pressure_plot.addItem(fast_pump_line)
-        self.pressure_plot.addItem(fast_vent_line)
+        process_lines = {
+            "pump": [fast_pump_line, vac_line],
+            "vent": [fast_vent_line, vent_line],
+            "backfill": [he_line],
+        }
+        all_lines = [vent_line, he_line, vac_line, fast_pump_line, fast_vent_line]
+        process = getattr(self, "sample_exchange_process", None)
+        for line in process_lines.get(process, all_lines):
+            self.pressure_plot.addItem(line)
 
         #self.pressure_plot.addItem(high_vac_line)
 
