@@ -58,6 +58,11 @@ ui_file_path = os.path.join(ui_path, 'ui_files', 'hxn_gui_v3_wide.ui')
 style_path = os.path.join(os.path.dirname(ui_path),'uswds_style.qss')
 profiles_path = os.path.join(ui_path, 'microscope_profiles.json')
 tooltips_path = os.path.join(ui_path, 'tooltips.json')
+
+# Sample exchange: refuse pumping below / venting above these chamber pressures
+CHAMBER_PRESSURE_PV = "XF:03IDC-VA{VT:Chm-CM:1}P-I"
+PUMPED_PRESSURE_THRESHOLD = 260
+VENTED_PRESSURE_THRESHOLD = 700
 button_plans_path = os.path.join(ui_path, 'button_plans.json')
 MICROSCOPE_MODES = ("ZP", "MLL")
 
@@ -4354,7 +4359,7 @@ class Ui(QtWidgets.QMainWindow):
     def connect_sample_exchange(self):
         #sample exchange
         self.pb_start_vent.clicked.connect(lambda:self.vent_in_thread(target_pressure = 750))
-        self.pb_stop_vent.clicked.connect(HXNSampleExchanger.stop_vending) #need fix
+        self.pb_stop_vent.clicked.connect(self.venting_stop)
         self.pb_start_pump.clicked.connect(lambda:self.start_pumping_in_thread(350))
         self.pb_stop_pump.clicked.connect(self.pumping_stop)
         self.pb_auto_he_fill.clicked.connect(self.he_backfill_in_thread)
@@ -4362,13 +4367,44 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_start_pressure_live_plot.clicked.connect(lambda:self.live_pressure_plot_thread(time_delay=10000))
         self.pb_stop_pressure_live_plot.clicked.connect(lambda:self.live_plot_worker_thread.terminate())
 
+    def set_sample_exchange_buttons_enabled(self, enabled):
+        """Enable/disable the pump, vent and He-backfill start buttons.
+
+        Args:
+            enabled (bool): False while a pump/vent/backfill thread is running.
+        """
+        for btn in (self.pb_start_pump, self.pb_start_vent, self.pb_auto_he_fill):
+            btn.setEnabled(enabled)
+
+    def read_chamber_pressure(self):
+        """Read the microscope chamber pressure.
+
+        Returns:
+            float or None: pressure, or None (with a warning dialog) if the PV can't be read.
+        """
+        pressure = caget(CHAMBER_PRESSURE_PV)
+        if pressure is None:
+            QMessageBox.warning(self, "Pressure unavailable",
+                                f"Could not read chamber pressure ({CHAMBER_PRESSURE_PV}).\n"
+                                "Check the vacuum gauge before continuing.")
+        return pressure
+
     #in use
     def start_pumping_in_thread(self, fast_pump_start=350):
 
         user_target_pressure = np.round(self.dsb_target_p.value(),1)
 
+        current_pressure = self.read_chamber_pressure()
+        if current_pressure is None:
+            return
+        if current_pressure <= PUMPED_PRESSURE_THRESHOLD:
+            QMessageBox.critical(self, "Already pumped",
+                                 f"Chamber is already pumped (P = {current_pressure:.1f}, "
+                                 f"threshold {PUMPED_PRESSURE_THRESHOLD}).\n\nDid you mean Vent?")
+            return
 
         choice = QMessageBox.question(self, 'Start Pumping',
+                                      f"Current pressure: {current_pressure:.1f}\n"
                                       f"HXN pumping will be excecuted with target value of {user_target_pressure}"
                                       f"Fast pumps starts at ~ {fast_pump_start:.1f}"
                                       f" Please confirm.", QMessageBox.Yes |
@@ -4387,6 +4423,7 @@ class Ui(QtWidgets.QMainWindow):
                 print(f"Error while syncing piezos: {exc}")
                 pass
             #panda_zero_all_encoders(si)
+            self.set_sample_exchange_buttons_enabled(False)
             # reset the progress bar
             self.prb_sample_exchange.reset()
 
@@ -4412,9 +4449,10 @@ class Ui(QtWidgets.QMainWindow):
             self.pump_worker_thread.finished.connect(self.pump_worker_thread.terminate)
             self.pump_worker_thread.finished.connect(lambda: self.lb_sample_change_action.setText("Pumping finished"))
             if self.cb_he_backfill_bool.isChecked():
+                # buttons are re-enabled when the backfill finishes
                 self.pump_worker_thread.finished.connect(lambda:self.he_backfill_in_thread(target_pressure = 250))
             else:
-                pass
+                self.pump_worker_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
 
             self.pump_worker_thread.start()
             
@@ -4425,11 +4463,22 @@ class Ui(QtWidgets.QMainWindow):
 
     def vent_in_thread(self, target_pressure = 745):
 
+        current_pressure = self.read_chamber_pressure()
+        if current_pressure is None:
+            return
+        if current_pressure >= VENTED_PRESSURE_THRESHOLD:
+            QMessageBox.critical(self, "Already vented",
+                                 f"Chamber is already vented (P = {current_pressure:.1f}, "
+                                 f"threshold {VENTED_PRESSURE_THRESHOLD}).\n\nDid you mean Pump?")
+            return
+
         choice = QMessageBox.question(self, 'Start Venting',
+                                      f"Current pressure: {current_pressure:.1f}\n"
                                       "Microscope chamber will be vented. Continue?", QMessageBox.Yes |
                                       QMessageBox.No, QMessageBox.No)
 
         if choice == QMessageBox.Yes:
+            self.set_sample_exchange_buttons_enabled(False)
             try:
                 if self.microscope_profiles["active"] == "ZP":
                     RE(zps_kill_piezos())
@@ -4459,12 +4508,14 @@ class Ui(QtWidgets.QMainWindow):
             self.vent_thread.finished.connect(lambda:self.prb_sample_exchange.setValue(100))
             self.vent_thread.finished.connect(self.vent_thread.terminate)
             self.vent_thread.finished.connect(lambda: self.lb_sample_change_action.setText("Venting finished"))
+            self.vent_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
             self.vent_thread.finished.connect(lambda: QMessageBox.about(self, "Vent", "Ready for sample exchange"))
             self.vent_thread.finished.connect(lambda:self.live_plot_worker_thread.terminate())
             self.vent_thread.start()
 
     def he_backfill_in_thread(self,target_pressure = 250):
 
+        self.set_sample_exchange_buttons_enabled(False)
         QtTest.QTest.qWait(10000)
 
         #open he valve
@@ -4488,6 +4539,7 @@ class Ui(QtWidgets.QMainWindow):
         self.he_backfill_worker_thread.finished.connect(lambda:self.prb_sample_exchange.setValue(100))
         self.he_backfill_worker_thread.finished.connect(lambda: caput('XF:03IDC-ES{IO:1}DO:4-Cmd',0))
         self.he_backfill_worker_thread.finished.connect(lambda: self.lb_sample_change_action.setText("He-Backfill finished"))
+        self.he_backfill_worker_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
         self.he_backfill_worker_thread.finished.connect(lambda: QMessageBox.about(self, "He Backfill Status", "Chamber is Ready"))
         self.he_backfill_worker_thread.finished.connect(self.he_backfill_worker_thread.terminate)
         self.he_backfill_worker_thread.finished.connect(lambda:self.live_plot_worker_thread.terminate())
@@ -4518,9 +4570,22 @@ class Ui(QtWidgets.QMainWindow):
 
             HXNSampleExchanger.stop_pumping()
             QtTest.QTest.qWait(3000)
-            self.pump_worker_thread.terminate()
+            # terminate() skips the thread's custom finished signal, so re-enable here
+            if getattr(self, "pump_worker_thread", None) is not None:
+                self.pump_worker_thread.terminate()
+            self.lb_sample_change_action.setText("Pumping stopped")
+            self.set_sample_exchange_buttons_enabled(True)
         else:
             return
+
+    def venting_stop(self):
+        """Close the vent valves, stop the venting thread and re-enable the start buttons."""
+        HXNSampleExchanger.stop_vending()
+        # the thread would otherwise keep waiting for the vent target pressure
+        if getattr(self, "vent_thread", None) is not None:
+            self.vent_thread.terminate()
+        self.lb_sample_change_action.setText("Venting stopped")
+        self.set_sample_exchange_buttons_enabled(True)
 
 
     def plot_pressure(self, time_n_pressure):
