@@ -4610,6 +4610,11 @@ class Ui(QtWidgets.QMainWindow):
                                    angle = 0,
                                    label = "Fast pump start",
                                    pen= pen)
+        # must match the threshold in HXNSampleExchange.start_venting
+        fast_vent_line = pg.InfiniteLine(pos = 550,
+                                   angle = 0,
+                                   label = "Fast vent open",
+                                   pen= pen)
         high_vac_line = pg.InfiniteLine(pos = 1.e-5,
                                         angle = 0,
                                         label = "HV state (custom)",
@@ -4629,6 +4634,7 @@ class Ui(QtWidgets.QMainWindow):
         self.pressure_plot.addItem(he_line)
         self.pressure_plot.addItem(vac_line)
         self.pressure_plot.addItem(fast_pump_line)
+        self.pressure_plot.addItem(fast_vent_line)
 
         #self.pressure_plot.addItem(high_vac_line)
 
