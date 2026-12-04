@@ -54,3 +54,31 @@ def jog_motor(gui, motor, step_box, notifier, neg=False):
 
     status.add_callback(finished)
     return status
+
+
+# Test jog_motor without GUI (run in IPython with bsui profile loaded)
+#
+# In IPython: ipython --profile=collection
+# Then run this:
+#
+#   from scripts_to_test import jog_motor, MotionNotifier
+#   from types import SimpleNamespace
+#
+#   # Mock GUI feedback
+#   gui_mock = SimpleNamespace(
+#       statusbar=SimpleNamespace(showMessage=lambda msg: print(f"[statusbar] {msg}"))
+#   )
+#
+#   # Create real notifier
+#   notifier = MotionNotifier()
+#   notifier.message.connect(lambda msg: print(f"[notifier] {msg}"))
+#
+#   # Mock step box
+#   step_box = SimpleNamespace(value=lambda: 100)  # 100 um per click
+#
+#   # Test: sbx is injected by startup/13-mll.py
+#   print(f"sbx start position: {sbx.position:.1f} um")
+#   jog_motor(gui_mock, sbx, step_box, notifier, neg=False)
+#   # Wait for motion to complete, then check:
+#   # print(f"sbx after move: {sbx.position:.1f} um")
+#
