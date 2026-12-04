@@ -15307,24 +15307,24 @@ Plot
   <tabstop>db_smarx</tabstop>
   <tabstop>db_smary</tabstop>
   <tabstop>db_smarz</tabstop>
-  <tabstop>db_zpz1</tabstop>
+  <tabstop>db_zpz1_rbv</tabstop>
   <tabstop>tabs_microscope_module</tabstop>
   <tabstop>rb_2d</tabstop>
   <tabstop>le_experimenters</tabstop>
-  <tabstop>db_zpsth</tabstop>
+  <tabstop>db_zpsth_rbv</tabstop>
   <tabstop>rb_1d</tabstop>
   <tabstop>lcd_monoE</tabstop>
   <tabstop>le_pdf_name</tabstop>
   <tabstop>cb_elem_13</tabstop>
-  <tabstop>db_dsy</tabstop>
+  <tabstop>db_dsy_rbv</tabstop>
   <tabstop>cb_elem_14</tabstop>
-  <tabstop>db_dsth</tabstop>
-  <tabstop>db_dsx</tabstop>
+  <tabstop>db_dsth_rbv</tabstop>
+  <tabstop>db_dsx_rbv</tabstop>
   <tabstop>lcd_ic3</tabstop>
   <tabstop>cb_elem_16</tabstop>
-  <tabstop>db_dsz</tabstop>
+  <tabstop>db_dsz_rbv</tabstop>
   <tabstop>pb_insert_user_image</tabstop>
-  <tabstop>db_sbz</tabstop>
+  <tabstop>db_sbz_rbv</tabstop>
   <tabstop>le_username</tabstop>
   <tabstop>cb_elem_12</tabstop>
   <tabstop>cb_elem_15</tabstop>
