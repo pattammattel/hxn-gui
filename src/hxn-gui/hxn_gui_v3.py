@@ -191,6 +191,13 @@ class Ui(QtWidgets.QMainWindow):
             'pump_update': True,
             'flytube_pressure': True
         }
+        # Motion notifier for jog operations (non-blocking motor moves)
+        try:
+            from scripts_to_test import MotionNotifier
+            self.motion_notifier = MotionNotifier()
+            self.motion_notifier.message.connect(self.statusbar.showMessage)
+        except ImportError:
+            self.motion_notifier = None
         # Background threads poll EPICS PVs; skip them entirely with no hardware.
         if OFFLINE_MODE:
             self.thread_settings = {key: False for key in self.thread_settings}
@@ -2778,7 +2785,13 @@ class Ui(QtWidgets.QMainWindow):
             action()
 
     def move_dsx(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsx, dsx, 1, neg=neg_)
+        """Move DSX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            # Fallback to old method if notifier not available
+            self.move_motor_with_pv(self.db_move_dsx, dsx, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsx, self.db_move_dsx, self.motion_notifier, neg=neg_)
 
     def move_dsy(self, neg_=False):
         self.move_motor_with_pv(self.db_move_dsy, dsy, 1, neg=neg_)
