@@ -2717,16 +2717,36 @@ class Ui(QtWidgets.QMainWindow):
 
 
     def move_smarx(self, neg_=False):
-         self.moveAMotor(self.db_move_smarx, smarx, 1, neg=neg_)
+        """Move SMARX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smarx, smarx, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smarx, self.db_move_smarx, self.motion_notifier, neg=neg_)
 
     def move_smary(self, neg_=False):
-         self.moveAMotor(self.db_move_smary, smary, 1, neg=neg_)
+        """Move SMARY using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smary, smary, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smary, self.db_move_smary, self.motion_notifier, neg=neg_)
 
     def move_smarz(self, neg_=False):
-         self.moveAMotor(self.db_move_smarz, smarz, 1, neg=neg_)
+        """Move SMARZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smarz, smarz, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smarz, self.db_move_smarz, self.motion_notifier, neg=neg_)
 
     def move_zpth(self, neg_=False):
-        self.moveAMotor(self.db_move_zpsth, zpsth, neg=neg_)
+        """Move ZPSTH using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_zpsth, zpsth, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, zpsth, self.db_move_zpsth, self.motion_notifier, neg=neg_)
 
     def move_zpz1(self, neg_=False):
         if neg_:
@@ -2772,8 +2792,17 @@ class Ui(QtWidgets.QMainWindow):
 
     @show_error_message_box
     def move_mll_osa_bs(self, axis, neg_=False):
+        """Move MLL OSA or beamstop using non-blocking jog (works during scans)."""
         motor = getattr(mllosa if axis.startswith("osa") else mllbs, axis)
-        self.move_motor_with_pv(getattr(self, f"db_move_mll_{axis}"), motor, 1, neg=neg_)
+        display_widget = getattr(self, f"db_move_mll_{axis}")
+        
+        if not self.motion_notifier:
+            # Fallback to old method if notifier not available
+            self.move_motor_with_pv(display_widget, motor, 1, neg=neg_)
+            return
+        
+        from scripts_to_test import jog_motor
+        jog_motor(self, motor, display_widget, self.motion_notifier, neg=neg_)
     
     @show_error_message_box
     def _confirm_and_run(self, description, action):
@@ -2794,18 +2823,44 @@ class Ui(QtWidgets.QMainWindow):
         jog_motor(self, dsx, self.db_move_dsx, self.motion_notifier, neg=neg_)
 
     def move_dsy(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsy, dsy, 1, neg=neg_)
+        """Move DSY using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.move_motor_with_pv(self.db_move_dsy, dsy, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsy, self.db_move_dsy, self.motion_notifier, neg=neg_)
 
     def move_dsz(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsz, dsz, 1, neg=neg_)
+        """Move DSZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.move_motor_with_pv(self.db_move_dsz, dsz, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsz, self.db_move_dsz, self.motion_notifier, neg=neg_)
 
     def move_dsth(self, neg_=False):
-        self.moveAMotor(self.db_move_dsth, dsth, neg=neg_)
+        """Move DSTH using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_dsth, dsth, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsth, self.db_move_dsth, self.motion_notifier, neg=neg_)
 
     def move_sbz(self, neg_=False):
-        self.moveAMotor(self.db_move_sbz, sbz, neg=neg_)
+        """Move SBZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_sbz, sbz, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, sbz, self.db_move_sbz, self.motion_notifier, neg=neg_)
+
     def move_sbx(self, neg_=False):
-        self.moveAMotor(self.db_move_sbx, sbx, neg=neg_)
+        """Move SBX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_sbx, sbx, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, sbx, self.db_move_sbx, self.motion_notifier, neg=neg_)
 
 
     #Energy change ui
