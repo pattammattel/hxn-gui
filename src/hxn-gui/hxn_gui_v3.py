@@ -1493,7 +1493,7 @@ class Ui(QtWidgets.QMainWindow):
                 self.db_mll_bsx:"XF:03IDC-ES{ANC350:6-Ax:0}Mtr.RBV",
                 self.db_mll_bsy:"XF:03IDC-ES{ANC350:6-Ax:1}Mtr.RBV",
                 self.db_sbz:"XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV",
-                self.db_move_sbx:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
+                self.db_sbx:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
                 self.db_ssa2_x:"XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
                 self.db_ssa2_y:"XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV",
                 self.db_fs:"XF:03IDA-OP{FS:1-Ax:Y}Mtr.RBV",
