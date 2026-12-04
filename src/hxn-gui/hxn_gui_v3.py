@@ -58,6 +58,11 @@ ui_file_path = os.path.join(ui_path, 'ui_files', 'hxn_gui_v3_wide.ui')
 style_path = os.path.join(os.path.dirname(ui_path),'uswds_style.qss')
 profiles_path = os.path.join(ui_path, 'microscope_profiles.json')
 tooltips_path = os.path.join(ui_path, 'tooltips.json')
+
+# Sample exchange: refuse pumping below / venting above these chamber pressures
+CHAMBER_PRESSURE_PV = "XF:03IDC-VA{VT:Chm-CM:1}P-I"
+PUMPED_PRESSURE_THRESHOLD = 260
+VENTED_PRESSURE_THRESHOLD = 700
 button_plans_path = os.path.join(ui_path, 'button_plans.json')
 MICROSCOPE_MODES = ("ZP", "MLL")
 
@@ -191,6 +196,13 @@ class Ui(QtWidgets.QMainWindow):
             'pump_update': True,
             'flytube_pressure': True
         }
+        # Motion notifier for jog operations (non-blocking motor moves)
+        try:
+            from scripts_to_test import MotionNotifier
+            self.motion_notifier = MotionNotifier()
+            self.motion_notifier.message.connect(self.statusbar.showMessage)
+        except ImportError:
+            self.motion_notifier = None
         # Background threads poll EPICS PVs; skip them entirely with no hardware.
         if OFFLINE_MODE:
             self.thread_settings = {key: False for key in self.thread_settings}
@@ -1475,18 +1487,18 @@ class Ui(QtWidgets.QMainWindow):
                 self.db_smarx:"XF:03IDC-ES{SPod:1-Ax:2}Pos-I",
                 self.db_smary:"XF:03IDC-ES{SPod:1-Ax:3}Pos-I",
                 self.db_smarz:"XF:03IDC-ES{SPod:1-Ax:1}Pos-I",
-                self.db_zpsth:"XF:03IDC-ES{SC210:1-Ax:1}Mtr.RBV",
-                self.db_zpz1:"XF:03IDC-ES{MCS:1-Ax:zpz1}Mtr.RBV",
-                self.db_dsx:"XF:03IDC-ES{ANC350:6-Ax:2}Mtr.RBV",
-                self.db_dsy:"XF:03IDC-ES{MCS:1-Ax:mlldiffy}Mtr.RBV",
-                self.db_dsz:"XF:03IDC-ES{ANC350:6-Ax:3}Mtr.RBV",
-                self.db_dsth:"XF:03IDC-ES{MCS:3-Ax:diffsth}Mtr.RBV",
-                self.db_mll_osax:"XF:03IDC-ES{ANC350:4-Ax:2}Mtr.RBV",
-                self.db_mll_osay:"XF:03IDC-ES{ANC350:4-Ax:3}Mtr.RBV",
-                self.db_mll_bsx:"XF:03IDC-ES{ANC350:6-Ax:0}Mtr.RBV",
-                self.db_mll_bsy:"XF:03IDC-ES{ANC350:6-Ax:1}Mtr.RBV",
-                self.db_sbz:"XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV",
-                self.db_move_sbx:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
+                self.db_zpsth_rbv:"XF:03IDC-ES{SC210:1-Ax:1}Mtr.RBV",
+                self.db_zpz1_rbv:"XF:03IDC-ES{MCS:1-Ax:zpz1}Mtr.RBV",
+                self.db_dsx_rbv:"XF:03IDC-ES{ANC350:6-Ax:2}Mtr.RBV",
+                self.db_dsy_rbv:"XF:03IDC-ES{MCS:1-Ax:mlldiffy}Mtr.RBV",
+                self.db_dsz_rbv:"XF:03IDC-ES{ANC350:6-Ax:3}Mtr.RBV",
+                self.db_dsth_rbv:"XF:03IDC-ES{MCS:3-Ax:diffsth}Mtr.RBV",
+                self.db_mll_osax_rbv:"XF:03IDC-ES{ANC350:4-Ax:2}Mtr.RBV",
+                self.db_mll_osay_rbv:"XF:03IDC-ES{ANC350:4-Ax:3}Mtr.RBV",
+                self.db_mll_bsx_rbv:"XF:03IDC-ES{ANC350:6-Ax:0}Mtr.RBV",
+                self.db_mll_bsy_rbv:"XF:03IDC-ES{ANC350:6-Ax:1}Mtr.RBV",
+                self.db_sbz_rbv:"XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV",
+                self.db_sbx_rbv:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
                 self.db_ssa2_x:"XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
                 self.db_ssa2_y:"XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV",
                 self.db_fs:"XF:03IDA-OP{FS:1-Ax:Y}Mtr.RBV",
@@ -2710,16 +2722,36 @@ class Ui(QtWidgets.QMainWindow):
 
 
     def move_smarx(self, neg_=False):
-         self.moveAMotor(self.db_move_smarx, smarx, 1, neg=neg_)
+        """Move SMARX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smarx, smarx, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smarx, self.db_move_smarx, self.motion_notifier, neg=neg_)
 
     def move_smary(self, neg_=False):
-         self.moveAMotor(self.db_move_smary, smary, 1, neg=neg_)
+        """Move SMARY using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smary, smary, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smary, self.db_move_smary, self.motion_notifier, neg=neg_)
 
     def move_smarz(self, neg_=False):
-         self.moveAMotor(self.db_move_smarz, smarz, 1, neg=neg_)
+        """Move SMARZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_smarz, smarz, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, smarz, self.db_move_smarz, self.motion_notifier, neg=neg_)
 
     def move_zpth(self, neg_=False):
-        self.moveAMotor(self.db_move_zpsth, zpsth, neg=neg_)
+        """Move ZPSTH using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_zpsth, zpsth, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, zpsth, self.db_move_zpsth, self.motion_notifier, neg=neg_)
 
     def move_zpz1(self, neg_=False):
         if neg_:
@@ -2765,8 +2797,17 @@ class Ui(QtWidgets.QMainWindow):
 
     @show_error_message_box
     def move_mll_osa_bs(self, axis, neg_=False):
+        """Move MLL OSA or beamstop using non-blocking jog (works during scans)."""
         motor = getattr(mllosa if axis.startswith("osa") else mllbs, axis)
-        self.move_motor_with_pv(getattr(self, f"db_move_mll_{axis}"), motor, 1, neg=neg_)
+        display_widget = getattr(self, f"db_move_mll_{axis}")
+        
+        if not self.motion_notifier:
+            # Fallback to old method if notifier not available
+            self.move_motor_with_pv(display_widget, motor, 1, neg=neg_)
+            return
+        
+        from scripts_to_test import jog_motor
+        jog_motor(self, motor, display_widget, self.motion_notifier, neg=neg_)
     
     @show_error_message_box
     def _confirm_and_run(self, description, action):
@@ -2778,21 +2819,53 @@ class Ui(QtWidgets.QMainWindow):
             action()
 
     def move_dsx(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsx, dsx, 1, neg=neg_)
+        """Move DSX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            # Fallback to old method if notifier not available
+            self.move_motor_with_pv(self.db_move_dsx, dsx, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsx, self.db_move_dsx, self.motion_notifier, neg=neg_)
 
     def move_dsy(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsy, dsy, 1, neg=neg_)
+        """Move DSY using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.move_motor_with_pv(self.db_move_dsy, dsy, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsy, self.db_move_dsy, self.motion_notifier, neg=neg_)
 
     def move_dsz(self, neg_=False):
-        self.move_motor_with_pv(self.db_move_dsz, dsz, 1, neg=neg_)
+        """Move DSZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.move_motor_with_pv(self.db_move_dsz, dsz, 1, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsz, self.db_move_dsz, self.motion_notifier, neg=neg_)
 
     def move_dsth(self, neg_=False):
-        self.moveAMotor(self.db_move_dsth, dsth, neg=neg_)
+        """Move DSTH using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_dsth, dsth, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, dsth, self.db_move_dsth, self.motion_notifier, neg=neg_)
 
     def move_sbz(self, neg_=False):
-        self.moveAMotor(self.db_move_sbz, sbz, neg=neg_)
+        """Move SBZ using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_sbz, sbz, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, sbz, self.db_move_sbz, self.motion_notifier, neg=neg_)
+
     def move_sbx(self, neg_=False):
-        self.moveAMotor(self.db_move_sbx, sbx, neg=neg_)
+        """Move SBX using non-blocking jog (works during scans)."""
+        if not self.motion_notifier:
+            self.moveAMotor(self.db_move_sbx, sbx, neg=neg_)
+            return
+        from scripts_to_test import jog_motor
+        jog_motor(self, sbx, self.db_move_sbx, self.motion_notifier, neg=neg_)
 
 
     #Energy change ui
@@ -4286,7 +4359,7 @@ class Ui(QtWidgets.QMainWindow):
     def connect_sample_exchange(self):
         #sample exchange
         self.pb_start_vent.clicked.connect(lambda:self.vent_in_thread(target_pressure = 750))
-        self.pb_stop_vent.clicked.connect(HXNSampleExchanger.stop_vending) #need fix
+        self.pb_stop_vent.clicked.connect(self.venting_stop)
         self.pb_start_pump.clicked.connect(lambda:self.start_pumping_in_thread(350))
         self.pb_stop_pump.clicked.connect(self.pumping_stop)
         self.pb_auto_he_fill.clicked.connect(self.he_backfill_in_thread)
@@ -4294,13 +4367,47 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_start_pressure_live_plot.clicked.connect(lambda:self.live_pressure_plot_thread(time_delay=10000))
         self.pb_stop_pressure_live_plot.clicked.connect(lambda:self.live_plot_worker_thread.terminate())
 
+    def set_sample_exchange_buttons_enabled(self, enabled):
+        """Enable/disable the pump, vent and He-backfill start buttons.
+
+        Args:
+            enabled (bool): False while a pump/vent/backfill thread is running.
+        """
+        for btn in (self.pb_start_pump, self.pb_start_vent, self.pb_auto_he_fill):
+            btn.setEnabled(enabled)
+        if enabled:
+            # no process running -> pressure plot shows all reference lines
+            self.sample_exchange_process = None
+
+    def read_chamber_pressure(self):
+        """Read the microscope chamber pressure.
+
+        Returns:
+            float or None: pressure, or None (with a warning dialog) if the PV can't be read.
+        """
+        pressure = caget(CHAMBER_PRESSURE_PV)
+        if pressure is None:
+            QMessageBox.warning(self, "Pressure unavailable",
+                                f"Could not read chamber pressure ({CHAMBER_PRESSURE_PV}).\n"
+                                "Check the vacuum gauge before continuing.")
+        return pressure
+
     #in use
     def start_pumping_in_thread(self, fast_pump_start=350):
 
         user_target_pressure = np.round(self.dsb_target_p.value(),1)
 
+        current_pressure = self.read_chamber_pressure()
+        if current_pressure is None:
+            return
+        if current_pressure <= PUMPED_PRESSURE_THRESHOLD:
+            QMessageBox.critical(self, "Already pumped",
+                                 f"Chamber is already pumped (P = {current_pressure:.1f}, "
+                                 f"threshold {PUMPED_PRESSURE_THRESHOLD}).\n\nDid you mean Vent?")
+            return
 
         choice = QMessageBox.question(self, 'Start Pumping',
+                                      f"Current pressure: {current_pressure:.1f}\n"
                                       f"HXN pumping will be excecuted with target value of {user_target_pressure}"
                                       f"Fast pumps starts at ~ {fast_pump_start:.1f}"
                                       f" Please confirm.", QMessageBox.Yes |
@@ -4319,6 +4426,8 @@ class Ui(QtWidgets.QMainWindow):
                 print(f"Error while syncing piezos: {exc}")
                 pass
             #panda_zero_all_encoders(si)
+            self.set_sample_exchange_buttons_enabled(False)
+            self.sample_exchange_process = "pump"
             # reset the progress bar
             self.prb_sample_exchange.reset()
 
@@ -4344,9 +4453,10 @@ class Ui(QtWidgets.QMainWindow):
             self.pump_worker_thread.finished.connect(self.pump_worker_thread.terminate)
             self.pump_worker_thread.finished.connect(lambda: self.lb_sample_change_action.setText("Pumping finished"))
             if self.cb_he_backfill_bool.isChecked():
+                # buttons are re-enabled when the backfill finishes
                 self.pump_worker_thread.finished.connect(lambda:self.he_backfill_in_thread(target_pressure = 250))
             else:
-                pass
+                self.pump_worker_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
 
             self.pump_worker_thread.start()
             
@@ -4357,11 +4467,23 @@ class Ui(QtWidgets.QMainWindow):
 
     def vent_in_thread(self, target_pressure = 745):
 
+        current_pressure = self.read_chamber_pressure()
+        if current_pressure is None:
+            return
+        if current_pressure >= VENTED_PRESSURE_THRESHOLD:
+            QMessageBox.critical(self, "Already vented",
+                                 f"Chamber is already vented (P = {current_pressure:.1f}, "
+                                 f"threshold {VENTED_PRESSURE_THRESHOLD}).\n\nDid you mean Pump?")
+            return
+
         choice = QMessageBox.question(self, 'Start Venting',
+                                      f"Current pressure: {current_pressure:.1f}\n"
                                       "Microscope chamber will be vented. Continue?", QMessageBox.Yes |
                                       QMessageBox.No, QMessageBox.No)
 
         if choice == QMessageBox.Yes:
+            self.set_sample_exchange_buttons_enabled(False)
+            self.sample_exchange_process = "vent"
             try:
                 if self.microscope_profiles["active"] == "ZP":
                     RE(zps_kill_piezos())
@@ -4391,12 +4513,15 @@ class Ui(QtWidgets.QMainWindow):
             self.vent_thread.finished.connect(lambda:self.prb_sample_exchange.setValue(100))
             self.vent_thread.finished.connect(self.vent_thread.terminate)
             self.vent_thread.finished.connect(lambda: self.lb_sample_change_action.setText("Venting finished"))
+            self.vent_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
             self.vent_thread.finished.connect(lambda: QMessageBox.about(self, "Vent", "Ready for sample exchange"))
             self.vent_thread.finished.connect(lambda:self.live_plot_worker_thread.terminate())
             self.vent_thread.start()
 
     def he_backfill_in_thread(self,target_pressure = 250):
 
+        self.set_sample_exchange_buttons_enabled(False)
+        self.sample_exchange_process = "backfill"
         QtTest.QTest.qWait(10000)
 
         #open he valve
@@ -4420,6 +4545,7 @@ class Ui(QtWidgets.QMainWindow):
         self.he_backfill_worker_thread.finished.connect(lambda:self.prb_sample_exchange.setValue(100))
         self.he_backfill_worker_thread.finished.connect(lambda: caput('XF:03IDC-ES{IO:1}DO:4-Cmd',0))
         self.he_backfill_worker_thread.finished.connect(lambda: self.lb_sample_change_action.setText("He-Backfill finished"))
+        self.he_backfill_worker_thread.finished.connect(lambda: self.set_sample_exchange_buttons_enabled(True))
         self.he_backfill_worker_thread.finished.connect(lambda: QMessageBox.about(self, "He Backfill Status", "Chamber is Ready"))
         self.he_backfill_worker_thread.finished.connect(self.he_backfill_worker_thread.terminate)
         self.he_backfill_worker_thread.finished.connect(lambda:self.live_plot_worker_thread.terminate())
@@ -4450,9 +4576,22 @@ class Ui(QtWidgets.QMainWindow):
 
             HXNSampleExchanger.stop_pumping()
             QtTest.QTest.qWait(3000)
-            self.pump_worker_thread.terminate()
+            # terminate() skips the thread's custom finished signal, so re-enable here
+            if getattr(self, "pump_worker_thread", None) is not None:
+                self.pump_worker_thread.terminate()
+            self.lb_sample_change_action.setText("Pumping stopped")
+            self.set_sample_exchange_buttons_enabled(True)
         else:
             return
+
+    def venting_stop(self):
+        """Close the vent valves, stop the venting thread and re-enable the start buttons."""
+        HXNSampleExchanger.stop_vending()
+        # the thread would otherwise keep waiting for the vent target pressure
+        if getattr(self, "vent_thread", None) is not None:
+            self.vent_thread.terminate()
+        self.lb_sample_change_action.setText("Venting stopped")
+        self.set_sample_exchange_buttons_enabled(True)
 
 
     def plot_pressure(self, time_n_pressure):
@@ -4477,6 +4616,11 @@ class Ui(QtWidgets.QMainWindow):
                                    angle = 0,
                                    label = "Fast pump start",
                                    pen= pen)
+        # must match the threshold in HXNSampleExchange.start_venting
+        fast_vent_line = pg.InfiniteLine(pos = 550,
+                                   angle = 0,
+                                   label = "Fast vent open",
+                                   pen= pen)
         high_vac_line = pg.InfiniteLine(pos = 1.e-5,
                                         angle = 0,
                                         label = "HV state (custom)",
@@ -4492,10 +4636,15 @@ class Ui(QtWidgets.QMainWindow):
                                 symbolSize=10,
                                 symbolBrush=(255, 0, 0, 0))
 
-        self.pressure_plot.addItem(vent_line)
-        self.pressure_plot.addItem(he_line)
-        self.pressure_plot.addItem(vac_line)
-        self.pressure_plot.addItem(fast_pump_line)
+        process_lines = {
+            "pump": [fast_pump_line, vac_line],
+            "vent": [fast_vent_line, vent_line],
+            "backfill": [he_line],
+        }
+        all_lines = [vent_line, he_line, vac_line, fast_pump_line, fast_vent_line]
+        process = getattr(self, "sample_exchange_process", None)
+        for line in process_lines.get(process, all_lines):
+            self.pressure_plot.addItem(line)
 
         #self.pressure_plot.addItem(high_vac_line)
 

@@ -4925,7 +4925,7 @@ MLL to Nanobeam
                    </widget>
                   </item>
                   <item row="1" column="4">
-                   <widget class="QDoubleSpinBox" name="db_mll_osax">
+                   <widget class="QDoubleSpinBox" name="db_mll_osax_rbv">
                     <property name="sizePolicy">
                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                       <horstretch>0</horstretch>
@@ -5023,7 +5023,7 @@ MLL to Nanobeam
                    </widget>
                   </item>
                   <item row="1" column="9">
-                   <widget class="QDoubleSpinBox" name="db_mll_bsx">
+                   <widget class="QDoubleSpinBox" name="db_mll_bsx_rbv">
                     <property name="sizePolicy">
                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                       <horstretch>0</horstretch>
@@ -5121,7 +5121,7 @@ MLL to Nanobeam
                    </widget>
                   </item>
                   <item row="2" column="4">
-                   <widget class="QDoubleSpinBox" name="db_mll_osay">
+                   <widget class="QDoubleSpinBox" name="db_mll_osay_rbv">
                     <property name="sizePolicy">
                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                       <horstretch>0</horstretch>
@@ -5219,7 +5219,7 @@ MLL to Nanobeam
                    </widget>
                   </item>
                   <item row="2" column="9">
-                   <widget class="QDoubleSpinBox" name="db_mll_bsy">
+                   <widget class="QDoubleSpinBox" name="db_mll_bsy_rbv">
                     <property name="sizePolicy">
                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                       <horstretch>0</horstretch>
@@ -8979,7 +8979,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="6" column="4">
-                <widget class="QDoubleSpinBox" name="db_sbz">
+                <widget class="QDoubleSpinBox" name="db_sbz_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9064,7 +9064,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="4" column="4">
-                <widget class="QDoubleSpinBox" name="db_dsz">
+                <widget class="QDoubleSpinBox" name="db_dsz_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9151,7 +9151,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="3" column="4">
-                <widget class="QDoubleSpinBox" name="db_dsy">
+                <widget class="QDoubleSpinBox" name="db_dsy_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9341,7 +9341,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="5" column="4">
-                <widget class="QDoubleSpinBox" name="db_dsth">
+                <widget class="QDoubleSpinBox" name="db_dsth_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9424,7 +9424,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="2" column="4">
-                <widget class="QDoubleSpinBox" name="db_dsx">
+                <widget class="QDoubleSpinBox" name="db_dsx_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9468,7 +9468,7 @@ Show Scan Pos
                 </widget>
                </item>
                <item row="7" column="4">
-                <widget class="QDoubleSpinBox" name="db_sbx">
+                <widget class="QDoubleSpinBox" name="db_sbx_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -9911,7 +9911,7 @@ Show Meta Data
                 </widget>
                </item>
                <item row="5" column="4">
-                <widget class="QDoubleSpinBox" name="db_zpsth">
+                <widget class="QDoubleSpinBox" name="db_zpsth_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -10154,7 +10154,7 @@ Show Meta Data
                 </widget>
                </item>
                <item row="6" column="4">
-                <widget class="QDoubleSpinBox" name="db_zpz1">
+                <widget class="QDoubleSpinBox" name="db_zpz1_rbv">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                    <horstretch>0</horstretch>
@@ -15307,24 +15307,24 @@ Plot
   <tabstop>db_smarx</tabstop>
   <tabstop>db_smary</tabstop>
   <tabstop>db_smarz</tabstop>
-  <tabstop>db_zpz1</tabstop>
+  <tabstop>db_zpz1_rbv</tabstop>
   <tabstop>tabs_microscope_module</tabstop>
   <tabstop>rb_2d</tabstop>
   <tabstop>le_experimenters</tabstop>
-  <tabstop>db_zpsth</tabstop>
+  <tabstop>db_zpsth_rbv</tabstop>
   <tabstop>rb_1d</tabstop>
   <tabstop>lcd_monoE</tabstop>
   <tabstop>le_pdf_name</tabstop>
   <tabstop>cb_elem_13</tabstop>
-  <tabstop>db_dsy</tabstop>
+  <tabstop>db_dsy_rbv</tabstop>
   <tabstop>cb_elem_14</tabstop>
-  <tabstop>db_dsth</tabstop>
-  <tabstop>db_dsx</tabstop>
+  <tabstop>db_dsth_rbv</tabstop>
+  <tabstop>db_dsx_rbv</tabstop>
   <tabstop>lcd_ic3</tabstop>
   <tabstop>cb_elem_16</tabstop>
-  <tabstop>db_dsz</tabstop>
+  <tabstop>db_dsz_rbv</tabstop>
   <tabstop>pb_insert_user_image</tabstop>
-  <tabstop>db_sbz</tabstop>
+  <tabstop>db_sbz_rbv</tabstop>
   <tabstop>le_username</tabstop>
   <tabstop>cb_elem_12</tabstop>
   <tabstop>cb_elem_15</tabstop>
