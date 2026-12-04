@@ -301,6 +301,10 @@ def copy_data_from_proposal(proposal_id):
 
     local_path, proposal_path = paths
 
+    # --- Resolve symlinks so rsync doesn't fail with "Too many levels of symbolic links" ---
+    local_path = os.path.realpath(local_path)
+    proposal_path = os.path.realpath(proposal_path)
+
     # --- Check if destination directory exists ---
     if not os.path.exists(proposal_path):
         print(f"ERROR: Destination directory does not exist: {proposal_path}")
