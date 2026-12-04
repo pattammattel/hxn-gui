@@ -1486,6 +1486,7 @@ class Ui(QtWidgets.QMainWindow):
                 self.db_mll_bsx:"XF:03IDC-ES{ANC350:6-Ax:0}Mtr.RBV",
                 self.db_mll_bsy:"XF:03IDC-ES{ANC350:6-Ax:1}Mtr.RBV",
                 self.db_sbz:"XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV",
+                self.db_move_sbx:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
                 self.db_ssa2_x:"XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
                 self.db_ssa2_y:"XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV",
                 self.db_fs:"XF:03IDA-OP{FS:1-Ax:Y}Mtr.RBV",
@@ -3086,7 +3087,7 @@ class Ui(QtWidgets.QMainWindow):
     @show_error_message_box
     @with_motion_feedback(title="MLL BS Move", success_msg="MLL beamstop moved OUT.")
     def mll_bs_out_(self):
-        RE(mll_bs_out())
+        RE(mll_bs_out_())
         self.statusbar.showMessage('MLL beamstop moved OUT')
 
     @show_error_message_box
@@ -3912,7 +3913,7 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_roiList_clear_mll.clicked.connect(lambda:self.clear_list_widget_items(self.mll_sample_roi_list_widget))
         self.pb_move_pos_mll.clicked.connect(lambda:self.move_stage_to_roi(self.mll_sample_roi_list_widget))
         #scan id based
-        self.pb_recover_scan_pos_mll.clicked.connect(self.recover_pos_from_sid_mll)
+        self.pb_recover_scan_pos_mll.clicked.connect(lambda:self.recover_pos_from_sid_mll())
         self.pb_show_scan_pos_mll.clicked.connect(lambda:self.view_scan_id_pos(zp_flag=False))
         self.pb_print_scan_meta_mll.clicked.connect(lambda:self.viewScanMetaData(zp_flag=False))
         self.pb_copy_curr_pos_mll.clicked.connect(lambda:self.copy_current_pos(zp_flag=False))

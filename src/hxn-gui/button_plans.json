@@ -50,7 +50,7 @@
     ],
     "pb_mll_bs_out": [
       "self.mll_bs_out_",
-      "mll_bs_out"
+      "mll_bs_out_"
     ],
     "pb_mll_bsx_neg": [
       "self.move_mll_osa_bs",
