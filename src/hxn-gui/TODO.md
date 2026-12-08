@@ -9,8 +9,8 @@ Bugs found while writing tooltips ([tooltips.json](tooltips.json)). When you fix
 ## Crashes and errors
 
 - [ ] `pb_laser_in` calls `self.cam06_laser_in`, which does not exist. Use `self.cam6LASER` (as the Energy tab does).
-- [ ] `pb_center_ssa2_auto` calls `RE(self.center_ssa2())`; `center_ssa2` is a startup plan, not a GUI method. Use `RE(center_ssa2())`.
-- [ ] `pb_merlin_filterIN/OUT` wrap `toggle_merlin_filter` in `RE(...)`, but it is a plain function, not a plan: the filter moves, then `RE` raises. Call it directly.
+- [x] `pb_center_ssa2_auto` calls `RE(self.center_ssa2())`; `center_ssa2` is a startup plan, not a GUI method. Use `RE(center_ssa2())`.
+- [x] `pb_merlin_filterIN/OUT` wrap `toggle_merlin_filter` in `RE(...)`, but it is a plain function, not a plan: the filter moves, then `RE` raises. Call it directly.
 
 ## Unsafe
 

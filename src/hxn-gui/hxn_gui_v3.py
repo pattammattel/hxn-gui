@@ -3257,8 +3257,8 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_merlinIN.clicked.connect(lambda:self.merlinIN())
         self.pb_eiger_in.clicked.connect(lambda:self.eigerIN())
         self.pb_stop_merlin.clicked.connect(lambda:diff.stop())
-        self.pb_merlin_filterIN.clicked.connect(lambda:RE(toggle_merlin_filter(filter_to  = "in")))
-        self.pb_merlin_filterOUT.clicked.connect(lambda:RE(toggle_merlin_filter(filter_to  = "out")))
+        self.pb_merlin_filterIN.clicked.connect(lambda:toggle_merlin_filter(filter_to = "in"))
+        self.pb_merlin_filterOUT.clicked.connect(lambda:toggle_merlin_filter(filter_to = "out"))
 
         #fluorescence det
         self.pb_vortexOUT.clicked.connect(lambda:self.vortexOUT())
@@ -3621,7 +3621,7 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_move_ssa2.clicked.connect(lambda:self.SSA2_Pos(self.db_ssa2_x_set.value()
                                                               ,self.db_ssa2_y_set.value()))
 
-        self.pb_center_ssa2_auto.clicked.connect(lambda:(RE(self.center_ssa2())))
+        self.pb_center_ssa2_auto.clicked.connect(lambda:(RE(center_ssa2())))
         self.pb_ssa2_hcen_move_neg.clicked.connect(lambda:self.move_slit_center(self.db_ssa2_hcen_move, ssa2.hcen, neg=True))
         self.pb_ssa2_hcen_move_positive.clicked.connect(lambda:self.move_slit_center(self.db_ssa2_hcen_move, ssa2.hcen))
         self.pb_ssa2_vcen_move_neg.clicked.connect(lambda:self.move_slit_center(self.db_ssa2_vcen_move, ssa2.vcen, neg=True))
