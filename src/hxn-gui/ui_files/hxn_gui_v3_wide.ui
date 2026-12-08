@@ -2851,10 +2851,10 @@ indicator {
                     <number>3</number>
                    </property>
                    <property name="minimum">
-                    <double>-0.100000000000000</double>
+                    <double>-100.000000000000000</double>
                    </property>
                    <property name="maximum">
-                    <double>4.000000000000000</double>
+                    <double>100.000000000000000</double>
                    </property>
                    <property name="value">
                     <double>0.050000000000000</double>
@@ -2945,10 +2945,10 @@ indicator {
                     <number>3</number>
                    </property>
                    <property name="minimum">
-                    <double>-0.100000000000000</double>
+                    <double>-100.000000000000000</double>
                    </property>
                    <property name="maximum">
-                    <double>4.000000000000000</double>
+                    <double>100.000000000000000</double>
                    </property>
                    <property name="value">
                     <double>0.050000000000000</double>
@@ -3402,10 +3402,10 @@ Preset Positions</string>
                     <number>3</number>
                    </property>
                    <property name="minimum">
-                    <double>-0.100000000000000</double>
+                    <double>-100.000000000000000</double>
                    </property>
                    <property name="maximum">
-                    <double>4.000000000000000</double>
+                    <double>100.000000000000000</double>
                    </property>
                    <property name="value">
                     <double>0.050000000000000</double>
@@ -3498,10 +3498,10 @@ Preset Positions</string>
                       <number>3</number>
                      </property>
                      <property name="minimum">
-                      <double>-0.100000000000000</double>
+                      <double>-100.000000000000000</double>
                      </property>
                      <property name="maximum">
-                      <double>4.000000000000000</double>
+                      <double>100.000000000000000</double>
                      </property>
                      <property name="value">
                       <double>0.050000000000000</double>

@@ -1501,6 +1501,8 @@ class Ui(QtWidgets.QMainWindow):
                 self.db_sbx_rbv:"XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
                 self.db_ssa2_x:"XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
                 self.db_ssa2_y:"XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV",
+                self.db_ssa2_hcen_rbv:"XF:03IDC-OP{Slt:SSA2-Ax:X}Mtr.RBV",
+                self.db_ssa2_vcen_rbv:"XF:03IDC-OP{Slt:SSA2-Ax:Y}Mtr.RBV",
                 self.db_fs:"XF:03IDA-OP{FS:1-Ax:Y}Mtr.RBV",
                 self.db_cam6:"XF:03IDC-OP{Stg:CAM6-Ax:X}Mtr.RBV",
                 self.db_fs_det:"XF:03IDC-ES{Det:Vort-Ax:X}Mtr.RBV",
@@ -1508,6 +1510,9 @@ class Ui(QtWidgets.QMainWindow):
                 self.db_cam06x:"XF:03IDC-OP{Stg:CAM6-Ax:X}Mtr.RBV",
                 self.db_s5_x:"XF:03IDC-ES{Slt:5-Ax:Vgap}Mtr.RBV",
                 self.db_s5_y:"XF:03IDC-ES{Slt:5-Ax:Hgap}Mtr.RBV",
+                # S5 H/V flipped at EPICS level
+                self.db_s5_hcen_rbv:"XF:03IDC-ES{Slt:5-Ax:Vcen}Mtr.RBV",
+                self.db_s5_vcen_rbv:"XF:03IDC-ES{Slt:5-Ax:Hcen}Mtr.RBV",
                 self.db_dexela:"XF:03IDC-ES{Stg:FPDet-Ax:Y}Mtr.RBV",
                 self.db_flytube_p:"XF:03IDC-VA{ES:1-TCG:1}P-I"
 
