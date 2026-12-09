@@ -93,22 +93,41 @@ def find_image_key(hdr):
     raise KeyError("no area-detector images in this scan")
 
 
+def iter_frame_blocks(hdr, det, stream="primary", max_bytes=64 * 2**20):
+    """Yield the detector images as (n_frames, h, w) blocks of whole events, about max_bytes each.
+
+    databroker 2's Header.data() reads the whole image array before yielding, which runs out of memory
+    on large scans; here each block is a separate slice request to tiled.
+    """
+    run = getattr(hdr, "_run", None)
+    if run is None:  # not a tiled-backed header
+        for frame in hdr.data(det, stream_name=stream):
+            arr = np.asarray(frame)
+            yield arr.reshape(-1, arr.shape[-2], arr.shape[-1])
+        return
+    images = run[stream]["data"][det]
+    shape = images.shape
+    event_bytes = max(1, int(np.prod(shape[1:])) * images.dtype.itemsize)
+    step = max(1, max_bytes // event_bytes)
+    for i in range(0, shape[0], step):
+        block = np.asarray(images[i:i + step])
+        yield block.reshape(-1, block.shape[-2], block.shape[-1])
+
+
 def get_diff_sum_map(hdr, det=None, norm="sclr1_ch4", threshold=(0, 1e6)):
     """Diffraction intensity map (ny, nx): mean of each detector frame / monitor, as plot_img_sum in
-    53-viewer2d.py (pixels outside threshold set to 0). Frames are reduced one at a time, so memory stays small.
+    53-viewer2d.py (pixels outside threshold set to 0). Frames are read and reduced in small blocks,
+    so memory stays bounded however large the scan is.
 
     Returns (image, det).
     """
     det = det or find_image_key(hdr)
     sums = []
-    for frame in hdr.data(det):
-        arr = np.asarray(frame, dtype=np.float32)
-        arr = np.where((arr < threshold[0]) | (arr > threshold[1]), 0, arr)
-        if arr.ndim > 2:  # several frames per event: one value per frame
-            sums.extend(arr.reshape(-1, arr.shape[-2], arr.shape[-1]).mean(axis=(1, 2)))
-        else:
-            sums.append(arr.mean())
-    tot = np.asarray(sums, dtype=np.float32)
+    for block in iter_frame_blocks(hdr, det):
+        arr = block.astype(np.float32)  # always a copy, so the in-place masking below is safe
+        arr[(arr < threshold[0]) | (arr > threshold[1])] = 0
+        sums.append(arr.mean(axis=(1, 2)))
+    tot = np.concatenate(sums) if sums else np.zeros(0, dtype=np.float32)
     if norm:
         mon = np.asarray(list(hdr.data(norm)), dtype=np.float32).ravel()[:tot.size]
         with np.errstate(divide="ignore", invalid="ignore"):
