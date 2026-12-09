@@ -57,9 +57,11 @@ class StatusPoller(QThread):
 
 # Placeholder name in the .ui (tab_qserver_console) -> panel factory. Rearrange the placeholders in
 # Designer; a panel whose placeholder is missing is not shown.
-# bluesky-widgets gives these panels' buttons fixed widths; the theme's bold, padded buttons don't fit.
-COMPACT_PANELS = ("qs_plan_queue", "qs_running_plan", "qs_history")
-COMPACT_BUTTONS = "QPushButton { padding: 2px 1px; font-weight: normal; min-height: 22px; }"
+# bluesky-widgets gives some buttons fixed widths and the theme's bold, padded buttons don't fit, so every
+# panel gets the same compact buttons; in the top control panels min-width evens out the button sizes.
+COMPACT_BUTTONS = "QPushButton { padding: 2px 4px; font-weight: normal; min-height: 22px; }"
+CONTROL_PANELS = ("qs_environment", "qs_queue_controls", "qs_execution", "qs_options")
+CONTROL_BUTTONS = COMPACT_BUTTONS.replace("}", "min-width: 56px; }")
 PANELS = ("qs_environment", "qs_queue_controls", "qs_execution", "qs_status", "qs_options",
           "qs_plan_editor", "qs_plan_queue", "qs_running_plan", "qs_history", "qs_console")
 
@@ -77,8 +79,10 @@ class QServerMonitor(QtCore.QObject):
         editor, queue = QtRePlanEditor(m), QtRePlanQueue(m)
         queue.registered_item_editors.append(editor.edit_queue_item)  # double-click a plan to edit it
         self.console = QServerConsole()
+        queue_controls = QtReQueueControls(m)
+        self._fix_queue_state_label(queue_controls)
         panels = {
-            "qs_environment": QtReEnvironmentControls(m), "qs_queue_controls": QtReQueueControls(m),
+            "qs_environment": QtReEnvironmentControls(m), "qs_queue_controls": queue_controls,
             "qs_execution": QtReExecutionControls(m), "qs_status": QtReStatusMonitor(m),
             "qs_options": self._build_extras(), "qs_plan_editor": editor, "qs_plan_queue": queue,
             "qs_running_plan": QtReRunningPlan(m), "qs_history": QtRePlanHistory(m), "qs_console": self.console,
@@ -89,13 +93,24 @@ class QServerMonitor(QtCore.QObject):
                 print(f"[QSERVER] no '{name}' placeholder with a layout in the .ui; panel not shown")
                 continue
             holder.layout().addWidget(panel)
-            if name in COMPACT_PANELS:
-                panel.setStyleSheet(COMPACT_BUTTONS)
+            panel.setStyleSheet(CONTROL_BUTTONS if name in CONTROL_PANELS else COMPACT_BUTTONS)
         tab = gui.findChild(QtWidgets.QWidget, "tab_qserver_console")
         if tab is not None:
             apply_uswds_theme(tab)  # same look as the ROI Planner tab
         self.status_changed.connect(self._update_destroy_state)
         m.events.status_changed.connect(lambda event: self.status_changed.emit())
+
+    @staticmethod
+    def _fix_queue_state_label(panel):
+        # bluesky-widgets lets the STOPPED/RUNNING label take all spare height, so it shows as a tall narrow
+        # box; make it one button-height row as wide as the panel.
+        label = getattr(panel, "_lb_queue_state", None)
+        if label is None:
+            return
+        label.setAlignment(Qt.AlignCenter)
+        label.setMinimumHeight(28)
+        label.setSizePolicy(QtWidgets.QSizePolicy.Preferred, QtWidgets.QSizePolicy.Fixed)
+        panel._group_box.layout().setAlignment(label, Qt.AlignmentFlag(0))
 
     def _build_extras(self):
         # QMonitor's "Control Actions" and "Save and Backup" menus, as buttons.
@@ -113,7 +128,10 @@ class QServerMonitor(QtCore.QObject):
         vbox.addWidget(self.cb_destroy)
         vbox.addWidget(self.pb_save_history)
         vbox.addStretch()
-        return box
+        # Wrapped like the bluesky-widgets panels, so its group box lines up with theirs.
+        panel = QtWidgets.QWidget()
+        QtWidgets.QVBoxLayout(panel).addWidget(box)
+        return panel
 
     def _update_destroy_state(self):
         with QtCore.QSignalBlocker(self.cb_destroy):
