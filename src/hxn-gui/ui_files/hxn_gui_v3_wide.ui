@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>2005</width>
-    <height>1249</height>
+    <height>1252</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -8573,16 +8573,22 @@ font: 15pt &quot;Modern No. 20&quot;;
                <item row="2" column="0">
                 <layout class="QHBoxLayout" name="gb_attenuators_hbox">
                  <item>
-                  <widget class="QPushButton" name="pb_eiger_filter_a_in_2">
+                  <widget class="QPushButton" name="pb_al_filter_400">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="text">
-                    <string>Al</string>
+                    <string>Al-400</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="pb_eiger_filter_a_out_2">
+                  <widget class="QPushButton" name="pb_si_filter_300">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="text">
-                    <string>Si</string>
+                    <string>Si-300</string>
                    </property>
                   </widget>
                  </item>
@@ -8591,16 +8597,22 @@ font: 15pt &quot;Modern No. 20&quot;;
                <item row="3" column="0">
                 <layout class="QHBoxLayout" name="gb_attenuators_hbox_2">
                  <item>
-                  <widget class="QPushButton" name="pb_eiger_filter_b_in_2">
+                  <widget class="QPushButton" name="pb_al_filter_200">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="text">
-                    <string>Al</string>
+                    <string>Al-200</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <widget class="QPushButton" name="pb_eiger_filter_b_out_2">
+                  <widget class="QPushButton" name="pb_si_filter_110">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="text">
-                    <string>Si</string>
+                    <string>Si-110</string>
                    </property>
                   </widget>
                  </item>
@@ -8609,7 +8621,10 @@ font: 15pt &quot;Modern No. 20&quot;;
                <item row="1" column="0">
                 <layout class="QGridLayout" name="gb_attenuators_grid_2">
                  <item row="1" column="0">
-                  <widget class="QPushButton" name="pb_light_ON_2">
+                  <widget class="QPushButton" name="pb_al_filter_800">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                      <horstretch>0</horstretch>
@@ -8617,12 +8632,15 @@ font: 15pt &quot;Modern No. 20&quot;;
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>Al</string>
+                    <string>Al-800</string>
                    </property>
                   </widget>
                  </item>
                  <item row="0" column="0">
-                  <widget class="QPushButton" name="pb_merlin_filterIN_2">
+                  <widget class="QPushButton" name="pb_al_filter_1600">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                      <horstretch>0</horstretch>
@@ -8630,12 +8648,15 @@ font: 15pt &quot;Modern No. 20&quot;;
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>Al-</string>
+                    <string>Al-1600</string>
                    </property>
                   </widget>
                  </item>
                  <item row="0" column="1">
-                  <widget class="QPushButton" name="pb_merlin_filterOUT_2">
+                  <widget class="QPushButton" name="pb_si_filter_1200">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                      <horstretch>0</horstretch>
@@ -8643,12 +8664,15 @@ font: 15pt &quot;Modern No. 20&quot;;
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>Si</string>
+                    <string>Si-1200</string>
                    </property>
                   </widget>
                  </item>
                  <item row="1" column="1">
-                  <widget class="QPushButton" name="pb_light_OFF_2">
+                  <widget class="QPushButton" name="pb_si_filter_600">
+                   <property name="checkable">
+                    <bool>true</bool>
+                   </property>
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                      <horstretch>0</horstretch>
@@ -8656,7 +8680,7 @@ font: 15pt &quot;Modern No. 20&quot;;
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>Si</string>
+                    <string>Si-600</string>
                    </property>
                   </widget>
                  </item>
@@ -14812,109 +14836,99 @@ Plot
        <layout class="QVBoxLayout" name="tab_qserver_console_vbox">
         <item>
          <layout class="QHBoxLayout" name="qs_top_hbox">
-           <item>
-            <widget class="QWidget" name="qs_environment">
-             <layout class="QVBoxLayout" name="qs_environment_vbox">
-              <property name="leftMargin">
-               <number>0</number>
-              </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
-            </widget>
-           </item>
-           <item>
-            <widget class="QWidget" name="qs_queue_controls">
-             <layout class="QVBoxLayout" name="qs_queue_controls_vbox">
-              <property name="leftMargin">
-               <number>0</number>
-              </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
-            </widget>
-           </item>
-           <item>
-            <widget class="QWidget" name="qs_execution">
-             <layout class="QVBoxLayout" name="qs_execution_vbox">
-              <property name="leftMargin">
-               <number>0</number>
-              </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
-            </widget>
-           </item>
-           <item>
-            <widget class="QWidget" name="qs_status">
-             <layout class="QVBoxLayout" name="qs_status_vbox">
-              <property name="leftMargin">
-               <number>0</number>
-              </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
-            </widget>
-           </item>
-           <item>
-            <widget class="QWidget" name="qs_options">
-             <layout class="QVBoxLayout" name="qs_options_vbox">
-              <property name="leftMargin">
-               <number>0</number>
-              </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
-            </widget>
-           </item>
-           <item>
-            <spacer name="qs_top_hspacer">
-             <property name="orientation">
-              <enum>Qt::Horizontal</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>0</width>
-               <height>0</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
+          <item>
+           <layout class="QVBoxLayout" name="qs_environment_vbox">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="qs_queue_controls_vbox">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="qs_execution_vbox">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="qs_status_vbox">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </item>
+          <item>
+           <layout class="QVBoxLayout" name="qs_options_vbox">
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+           </layout>
+          </item>
+          <item>
+           <spacer name="qs_top_hspacer">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
          </layout>
         </item>
         <item>

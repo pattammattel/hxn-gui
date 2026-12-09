@@ -65,6 +65,14 @@ PUMPED_PRESSURE_THRESHOLD = 260
 VENTED_PRESSURE_THRESHOLD = 700
 button_plans_path = os.path.join(ui_path, 'button_plans.json')
 MICROSCOPE_MODES = ("ZP", "MLL")
+# Attenuator toggle buttons (gb_attenuators) -> (filter bank in the bsui session, thickness in um).
+ATTENUATOR_BUTTONS = {
+    "pb_al_filter_1600": ("al_filter", 1600), "pb_al_filter_800": ("al_filter", 800),
+    "pb_al_filter_400": ("al_filter", 400), "pb_al_filter_200": ("al_filter", 200),
+    "pb_si_filter_1200": ("si_filter", 1200), "pb_si_filter_600": ("si_filter", 600),
+    "pb_si_filter_300": ("si_filter", 300), "pb_si_filter_110": ("si_filter", 110),
+}
+ATTENUATOR_READBACK_MS = 1500  # wait after a click before reading the Status PVs
 
 # JSON scan tabs (Tomography, Diffraction): widgets live in the .ui and are named
 # <kind>__<group>__<key> after their JSON path; buttons follow pb_<kind>_import, pb_run_<kind>_json, etc.
@@ -3260,6 +3268,13 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_merlin_filterIN.clicked.connect(lambda:toggle_merlin_filter(filter_to = "in"))
         self.pb_merlin_filterOUT.clicked.connect(lambda:toggle_merlin_filter(filter_to = "out"))
 
+        # Attenuators: each button toggles one filter (pressed in = inserted)
+        for name, (bank, thickness) in ATTENUATOR_BUTTONS.items():
+            button = getattr(self, name)
+            button.clicked.connect(lambda checked, b=button, f=bank, t=thickness: self.set_attenuator(b, f, t, checked))
+        # Read the filter status only when the Filters tab is opened (no live polling).
+        self.tab_det_filters.installEventFilter(self)
+
         #fluorescence det
         self.pb_vortexOUT.clicked.connect(lambda:self.vortexOUT())
         self.pb_vortexIN.clicked.connect(lambda:self.vortexIN())
@@ -3537,6 +3552,61 @@ class Ui(QtWidgets.QMainWindow):
 
 
     @show_error_message_box
+    def set_attenuator(self, button, bank_name, thickness, insert):
+        """Insert or remove one attenuator filter; on failure the button goes back to its old state.
+
+        Args:
+            button: the toggle QPushButton that was clicked
+            bank_name: name of the HxnFilterBank in the bsui session ("al_filter" or "si_filter")
+            thickness: filter thickness in um
+            insert: True to insert, False to remove
+        """
+        # Plain put, no RE: the filters can be changed during a scan.
+        try:
+            bank = globals().get(bank_name)
+            if bank is None:
+                raise NameError(f"{bank_name} is not defined in this session")
+            if insert:
+                bank.insert(thickness)
+            else:
+                bank.remove(thickness)
+        except Exception as exc:
+            with QtCore.QSignalBlocker(button):
+                button.setChecked(not insert)
+            print(f"[FILTER] {bank_name} {thickness} um: {'insert' if insert else 'remove'} failed: {exc}")
+            return
+        # Show where the filter actually ended up once it has had time to move.
+        QTimer.singleShot(ATTENUATOR_READBACK_MS, self.refresh_attenuators)
+
+    def refresh_attenuators(self):
+        """Set each attenuator button from its Status PV and show the inserted totals in the group title.
+
+        A bank that cannot be read keeps its buttons as they are and shows '?' in the title.
+        """
+        totals = []
+        for bank_name, label in (("al_filter", "Al"), ("si_filter", "Si")):
+            try:
+                bank = globals().get(bank_name)
+                if bank is None:
+                    raise NameError(f"{bank_name} is not defined in this session")
+                inserted = bank.inserted()
+            except Exception as exc:
+                print(f"[FILTER] {bank_name}: cannot read status: {exc}")
+                totals.append(f"{label} ?")
+                continue
+            for name, (b, thickness) in ATTENUATOR_BUTTONS.items():
+                if b == bank_name:
+                    button = getattr(self, name)
+                    with QtCore.QSignalBlocker(button):
+                        button.setChecked(thickness in inserted)
+            totals.append(f"{label} {sum(inserted)} µm")
+        self.gb_attenuators.setTitle(f"Attenuators ({', '.join(totals)})")
+
+    def eventFilter(self, obj, event):
+        if obj is self.tab_det_filters and event.type() == QtCore.QEvent.Type.Show:
+            self.refresh_attenuators()
+        return super().eventFilter(obj, event)
+
     def SSA2_Pos(self, x, y):
         ssa2.hgap.user_setpoint.put(x)
         ssa2.vgap.user_setpoint.put(y)
