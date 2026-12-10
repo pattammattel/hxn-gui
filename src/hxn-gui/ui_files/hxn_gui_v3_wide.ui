@@ -8545,13 +8545,19 @@ font: 15pt &quot;Modern No. 20&quot;;
             <string>Filters</string>
            </attribute>
            <layout class="QGridLayout" name="tab_det_filters_grid">
-            <item row="0" column="0">
+            <item row="0" column="0" alignment="Qt::AlignTop">
              <widget class="QGroupBox" name="gb_attenuators">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                 <horstretch>0</horstretch>
                 <verstretch>0</verstretch>
                </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>330</width>
+                <height>0</height>
+               </size>
               </property>
               <property name="title">
                <string>Attenuators </string>
@@ -8727,13 +8733,6 @@ font: 15pt &quot;Modern No. 20&quot;;
                    </property>
                   </widget>
                  </item>
-                 <item row="5" column="0" colspan="2">
-                  <widget class="QPushButton" name="pb_atten_plot">
-                   <property name="text">
-                    <string>Plot Attenuation</string>
-                   </property>
-                  </widget>
-                 </item>
                 </layout>
                </item>
                <item row="1" column="0">
@@ -8804,6 +8803,24 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                 </layout>
                </item>
+              </layout>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QWidget" name="w_atten_plot">
+              <layout class="QVBoxLayout" name="w_atten_plot_vbox">
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="rightMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
               </layout>
              </widget>
             </item>

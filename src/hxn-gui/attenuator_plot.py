@@ -1,84 +1,150 @@
-"""Pop-up pyqtgraph plot of the attenuator filters, laid out like the XrayDB web app:
-left, transmitted/attenuated fraction vs energy for a filter combination; right, 1/e length of each filter material.
+"""Attenuator plots for the Filters tab (pyqtgraph), laid out like the XrayDB web app:
+left, transmitted/attenuated fraction vs energy for the inserted filters; right, 1/e length of each filter material.
+
+A toolbar above the plots saves them as an image, copies them to the clipboard, and saves the raw data as CSV.
+
+Example:
+    panel = make_attenuation_panel()
+    layout.addWidget(panel)
+    panel.update_plot({"al_filter": [400], "si_filter": []}, energy_ev=9000)
 """
+import os
+
 import numpy as np
 import pyqtgraph as pg
 from qtpy import QtWidgets
+from qtpy.QtCore import Qt
 
 import attenuator_calc as calc
 
 ENERGY_RANGE_EV = (5000, 30000)
 ENERGY_STEP_EV = 50
+LOG_FLOOR = 1e-30  # keeps the log axis finite for very thick stacks at low energy
 
 
-def make_attenuation_window(inserted, energy_ev=None, suggested=None, energy_range=ENERGY_RANGE_EV,
-                            banks=calc.FILTER_BANKS):
+def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None):
     """
-    Build the attenuation plot window (call .show() on it).
+    Build the plot panel; call panel.update_plot(inserted, energy_ev, suggested) to redraw.
 
     Args:
-        inserted: dict bank name -> inserted thicknesses (um) to plot, e.g. {"al_filter": [400]}
-        energy_ev: beam energy in eV, marked with a vertical line (None: no marker)
-        suggested: optional second combination, drawn dashed for comparison
-        energy_range: (start, stop) in eV
         banks: filter bank definitions, see attenuator_calc.FILTER_BANKS
+        parent: optional parent widget
 
     Returns:
-        QWidget with the two plots and a log-scale checkbox
+        QWidget with a toolbar and the two plots
     """
-    energy = np.arange(energy_range[0], energy_range[1] + ENERGY_STEP_EV, ENERGY_STEP_EV, dtype=float)
-    trans = np.clip(calc.stack_transmission(inserted, energy, banks), 1e-30, 1)  # floor keeps the log axis finite
+    panel = QtWidgets.QWidget(parent)
+    vbox = QtWidgets.QVBoxLayout(panel)
+    vbox.setContentsMargins(0, 0, 0, 0)
 
-    win = QtWidgets.QWidget()
-    win.setWindowTitle("Attenuator Transmission")
-    win.resize(1100, 500)
-    layout = QtWidgets.QVBoxLayout(win)
-    cb_log = QtWidgets.QCheckBox("Log scale (transmission)")
-    layout.addWidget(cb_log)
+    # 1. toolbar
+    bar = QtWidgets.QHBoxLayout()
+    cb_log = QtWidgets.QCheckBox("Log scale")
+    cb_log.setObjectName("cb_atten_plot_log")
+    pb_save_img = QtWidgets.QPushButton("Save Image")
+    pb_save_img.setObjectName("pb_atten_plot_save_image")
+    pb_copy = QtWidgets.QPushButton("Copy to Clipboard")
+    pb_copy.setObjectName("pb_atten_plot_copy")
+    pb_save_data = QtWidgets.QPushButton("Save Data (CSV)")
+    pb_save_data.setObjectName("pb_atten_plot_save_data")
+    for w in (cb_log, pb_save_img, pb_copy, pb_save_data):
+        bar.addWidget(w)
+    bar.addStretch()
+    vbox.addLayout(bar)
+
+    # 2. plots
     plots = pg.GraphicsLayoutWidget()
     plots.setBackground("w")
-    layout.addWidget(plots)
-
-    # 1. transmitted / attenuated fraction for the combination
-    title = calc.describe(inserted, banks)
-    if energy_ev:
-        title += f": T = {calc.stack_transmission(inserted, energy_ev, banks):.3g} at {energy_ev / 1000:.3f} keV"
-    p_trans = plots.addPlot(title=title)
-    legend = p_trans.addLegend()
+    vbox.addWidget(plots)
+    p_trans = plots.addPlot()
+    legend = p_trans.addLegend(offset=(-10, 10))  # top right: curves start at the left edge
     p_trans.showGrid(x=True, y=True, alpha=0.3)
     p_trans.setLabel("bottom", "Energy (eV)")
     p_trans.setLabel("left", "transmitted / attenuated fraction")
-    p_trans.plot(energy, trans, pen=pg.mkPen("#1f77b4", width=2), name="transmitted")
-    attenuated = p_trans.plot(energy, 1 - trans, pen=pg.mkPen("#ff7f0e", width=2), name="attenuated")
-    if suggested is not None:
-        p_trans.plot(energy, np.clip(calc.stack_transmission(suggested, energy, banks), 1e-30, 1),
-                     pen=pg.mkPen("#2ca02c", width=2, style=pg.QtCore.Qt.DashLine),
-                     name=f"suggested: {calc.describe(suggested, banks)}")
-
-    # 2. 1/e length of each material
+    c_trans = p_trans.plot(pen=pg.mkPen("#1f77b4", width=2), name="transmitted")
+    c_att = p_trans.plot(pen=pg.mkPen("#ff7f0e", width=2), name="attenuated")
+    c_sugg = p_trans.plot(pen=pg.mkPen("#2ca02c", width=2, style=Qt.DashLine))
     p_len = plots.addPlot(title="1/e length")
-    p_len.addLegend()
+    p_len.addLegend(offset=(10, 10))
     p_len.showGrid(x=True, y=True, alpha=0.3)
     p_len.setLabel("bottom", "Energy (eV)")
     p_len.setLabel("left", "1/e length (µm)")
     colors = ("#1f77b4", "#d62728", "#9467bd", "#8c564b")
-    for color, bank in zip(colors, banks.values()):
-        p_len.plot(energy, calc.attenuation_length_um(bank["material"], bank["density"], energy),
-                   pen=pg.mkPen(color, width=2), name=bank["material"])
+    c_len = [p_len.plot(pen=pg.mkPen(c, width=2), name=b["material"]) for c, b in zip(colors, banks.values())]
+    markers = [pg.InfiniteLine(angle=90, pen=pg.mkPen("k", style=Qt.DotLine)) for _ in (p_trans, p_len)]
+    for p, m in zip((p_trans, p_len), markers):
+        p.addItem(m)
 
-    if energy_ev:
-        for p in (p_trans, p_len):
-            p.addItem(pg.InfiniteLine(energy_ev, angle=90, pen=pg.mkPen("k", style=pg.QtCore.Qt.DotLine)))
+    state = {"inserted": None, "energy_ev": None, "suggested": None, "curves": None,
+             "dir": os.path.expanduser("~")}
+
+    def update_plot(inserted, energy_ev=None, suggested=None):
+        """Redraw for a filter combination; energy_ev marks the beam energy, suggested is drawn dashed."""
+        curves = calc.attenuation_curves(inserted, ENERGY_RANGE_EV, ENERGY_STEP_EV, suggested, banks)
+        state.update(inserted=inserted, energy_ev=energy_ev, suggested=suggested, curves=curves)
+        e = curves["energy_eV"]
+        c_trans.setData(e, np.clip(curves["transmitted"], LOG_FLOOR, 1))
+        c_att.setData(e, curves["attenuated"])
+        legend.removeItem(c_sugg)
+        if suggested is not None:
+            c_sugg.setData(e, np.clip(curves["suggested_transmitted"], LOG_FLOOR, 1))
+            legend.addItem(c_sugg, f"suggested: {calc.describe(suggested, banks)}")
+        else:
+            c_sugg.setData([], [])
+        for curve, bank in zip(c_len, banks.values()):
+            curve.setData(e, curves[f"{bank['material']}_1e_length_um"])
+        title = calc.describe(inserted, banks)
+        if energy_ev:
+            title += f": T = {calc.stack_transmission(inserted, energy_ev, banks):.3g} at {energy_ev / 1000:.3f} keV"
+        p_trans.setTitle(title)
+        for m in markers:
+            m.setVisible(bool(energy_ev))
+            if energy_ev:
+                m.setValue(energy_ev)
 
     def set_log(on):
         # The attenuated curve is ~1 on a log axis and hides the transmitted one, so only show it in linear.
-        attenuated.setVisible(not on)
+        c_att.setVisible(not on)
         if on:
-            legend.removeItem(attenuated)
+            legend.removeItem(c_att)
         else:
-            legend.addItem(attenuated, "attenuated")
+            legend.addItem(c_att, "attenuated")
         p_trans.setLogMode(y=on)
         p_trans.enableAutoRange()
 
+    def ask_path(title, filters, suffix):
+        name = f"attenuation_{calc.describe(state['inserted'] or {}, banks)}".replace(" ", "").replace(",", "_")
+        name = name.replace("µm", "um").replace("+", "-")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(panel, title, os.path.join(state["dir"], name + suffix), filters)
+        if path:
+            state["dir"] = os.path.dirname(path)
+        return path
+
+    def save_image():
+        path = ask_path("Save Attenuation Plot", "PNG (*.png);;JPEG (*.jpg);;All (*)", ".png")
+        if path and not plots.grab().save(path):
+            QtWidgets.QMessageBox.warning(panel, "Save Image", f"Could not save {path}")
+        elif path:
+            print(f"[ATTEN] plot saved -> {path}")
+
+    def copy_image():
+        QtWidgets.QApplication.clipboard().setPixmap(plots.grab())
+        print("[ATTEN] plot copied to clipboard")
+
+    def save_data():
+        if state["curves"] is None:
+            return
+        path = ask_path("Save Attenuation Data", "CSV (*.csv);;All (*)", ".csv")
+        if not path:
+            return
+        try:
+            calc.save_curves_csv(path, state["curves"], state["inserted"], state["energy_ev"], state["suggested"], banks)
+        except OSError as exc:
+            QtWidgets.QMessageBox.warning(panel, "Save Data", f"Could not save {path}: {exc}")
+
     cb_log.toggled.connect(set_log)
-    return win
+    pb_save_img.clicked.connect(save_image)
+    pb_copy.clicked.connect(copy_image)
+    pb_save_data.clicked.connect(save_data)
+    panel.update_plot = update_plot
+    return panel

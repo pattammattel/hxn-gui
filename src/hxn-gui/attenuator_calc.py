@@ -149,3 +149,52 @@ def describe(inserted, banks=FILTER_BANKS):
     parts = [f"{banks[name]['material']} {'+'.join(str(t) for t in sorted(ts, reverse=True))} µm"
              for name, ts in inserted.items() if ts]
     return ", ".join(parts) if parts else "no filters"
+
+
+def attenuation_curves(inserted, energy_range=(5000, 30000), step=50, suggested=None, banks=FILTER_BANKS):
+    """
+    Transmission and 1/e length vs energy, for plotting and saving.
+
+    Args:
+        inserted: dict bank name -> inserted thicknesses (um)
+        energy_range: (start, stop) in eV, both included
+        step: energy step in eV
+        suggested: optional second combination (dict like inserted)
+        banks: filter bank definitions, see FILTER_BANKS
+
+    Returns:
+        dict of 1D arrays: "energy_eV", "transmitted", "attenuated", "suggested_transmitted" (only with suggested),
+        and "<material>_1e_length_um" for each bank
+    """
+    energy = np.arange(energy_range[0], energy_range[1] + step, step, dtype=float)
+    trans = stack_transmission(inserted, energy, banks)
+    curves = {"energy_eV": energy, "transmitted": trans, "attenuated": 1 - trans}
+    if suggested is not None:
+        curves["suggested_transmitted"] = stack_transmission(suggested, energy, banks)
+    for bank in banks.values():
+        curves[f"{bank['material']}_1e_length_um"] = attenuation_length_um(bank["material"], bank["density"], energy)
+    return curves
+
+
+def save_curves_csv(path, curves, inserted, energy_ev=None, suggested=None, banks=FILTER_BANKS):
+    """
+    Write attenuation_curves() output as CSV, with the filter combination in '#' header lines.
+
+    Args:
+        path: output .csv file
+        curves: dict from attenuation_curves()
+        inserted: combination the curves were computed for
+        energy_ev: beam energy in eV, recorded in the header (optional)
+        suggested: suggested combination, recorded in the header (optional)
+        banks: filter bank definitions, see FILTER_BANKS
+    """
+    header = [f"filters: {describe(inserted, banks)}"]
+    if suggested is not None:
+        header.append(f"suggested: {describe(suggested, banks)}")
+    if energy_ev:
+        header.append(f"beam energy: {energy_ev:.1f} eV, transmission: {stack_transmission(inserted, energy_ev, banks):.6g}")
+    header.append("densities (g/cm^3): " + ", ".join(f"{b['material']} {b['density']}" for b in banks.values()))
+    header.append(",".join(curves))
+    np.savetxt(path, np.column_stack(list(curves.values())), delimiter=",", fmt="%.6g",
+               header="\n".join(header), comments="# ")
+    print(f"[ATTEN] saved {len(curves['energy_eV'])} points -> {path}")

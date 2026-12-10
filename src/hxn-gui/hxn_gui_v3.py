@@ -50,7 +50,7 @@ from element_lines import *
 from mll_tomo_gui import *
 from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_map, get_scan_extent
 import attenuator_calc
-from attenuator_plot import make_attenuation_window
+from attenuator_plot import make_attenuation_panel
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -3277,14 +3277,14 @@ class Ui(QtWidgets.QMainWindow):
         for bank in ("al_filter", "si_filter"):
             getattr(self, f"pb_{bank}_insert_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, True))
             getattr(self, f"pb_{bank}_remove_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, False))
-        # Transmission calculator: estimate, suggest filters for a target, plot
+        # Transmission calculator: estimate, suggest filters for a target; plots right of the group update by themselves
         self._atten_suggestion = None
-        self._atten_plot_win = None
+        self.atten_plot = make_attenuation_panel()
+        self.w_atten_plot.layout().addWidget(self.atten_plot)
         self.db_atten_energy.valueChanged.connect(self._atten_energy_changed)
         self.le_atten_target.returnPressed.connect(self.suggest_attenuators)
         self.pb_atten_suggest.clicked.connect(self.suggest_attenuators)
         self.pb_atten_apply.clicked.connect(self.apply_attenuator_suggestion)
-        self.pb_atten_plot.clicked.connect(self.plot_attenuation)
 
         #fluorescence det
         self.pb_vortexOUT.clicked.connect(lambda:self.vortexOUT())
@@ -3632,12 +3632,13 @@ class Ui(QtWidgets.QMainWindow):
         return inserted
 
     def update_attenuation(self):
-        """Show the transmission of the inserted filters at the energy in db_atten_energy."""
+        """Show the transmission of the inserted filters at the energy in db_atten_energy, and redraw the plots."""
         energy_ev = self.db_atten_energy.value() * 1000
         inserted = self._checked_attenuators()
         trans = attenuator_calc.stack_transmission(inserted, energy_ev)
         self.lbl_atten_transmission.setText(
             f"Transmission: {trans:.3g} ({attenuator_calc.describe(inserted)})")
+        self.atten_plot.update_plot(inserted, energy_ev, self._atten_suggestion)
 
     def _atten_energy_changed(self):
         # A suggestion is only valid at the energy it was made for.
@@ -3663,6 +3664,7 @@ class Ui(QtWidgets.QMainWindow):
         lines = [f"Best: {attenuator_calc.describe(best)} → T = {trans:.2g}"]
         lines += [f"or: {attenuator_calc.describe(c)} → T = {t:.2g}" for c, t in others]
         self.lbl_atten_suggestion.setText("\n".join(lines))
+        self.update_attenuation()  # adds the suggestion to the plot (dashed)
         print(f"[ATTEN] target {target:g} at {energy_ev / 1000:.3f} keV -> {lines[0]}")
 
     def apply_attenuator_suggestion(self):
@@ -3682,12 +3684,6 @@ class Ui(QtWidgets.QMainWindow):
         # Inserts before removals: while filters change the beam is only ever more attenuated (safer for detectors).
         commands.sort(key=lambda c: not c[2])
         self._send_attenuator_commands(commands)
-
-    def plot_attenuation(self):
-        """Pop-up plot of transmission vs energy for the inserted filters (suggestion dashed, if any)."""
-        self._atten_plot_win = make_attenuation_window(
-            self._checked_attenuators(), self.db_atten_energy.value() * 1000, suggested=self._atten_suggestion)
-        self._atten_plot_win.show()
 
     def refresh_attenuators(self):
         """Set each attenuator button from its Status PV and show the inserted totals in the group title.
