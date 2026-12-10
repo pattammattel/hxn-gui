@@ -49,6 +49,7 @@ from utilities import *
 from element_lines import *
 from mll_tomo_gui import *
 from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_map, get_scan_extent
+from gui_activity_log import start_activity_log, log_event, watch_widgets, watch_status_bar, save_activity_log
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -278,6 +279,12 @@ class Ui(QtWidgets.QMainWindow):
         
         print("Signal handlers connected")
 
+        # Log tab: record user actions; saved as .jsonl when the GUI closes (see gui_activity_log.py)
+        self.activity_log = start_activity_log(self.pte_log, context_fn=self._activity_log_context)
+        n_watched = watch_widgets(self.activity_log, self)
+        watch_status_bar(self.activity_log, self.statusbar)
+        print(f"Activity log: watching {n_watched} widgets")
+
         
 
         # close/reload the application
@@ -502,6 +509,7 @@ class Ui(QtWidgets.QMainWindow):
 
     def reload_gui(self):
         """Restarts gui"""
+        self._save_activity_log("GUI restarted")  # execl replaces the process, so closeEvent never runs
         print(sys.executable)
         print(sys.argv)
         os.execl(sys.executable,sys.executable, '/nsls2/conda/envs/2023-1.0-py310-tiled/bin/ipython',
@@ -2530,6 +2538,7 @@ class Ui(QtWidgets.QMainWindow):
                     #          self.mot1_steps,
                     #          self.dwell_t))
 
+                    self._log_fly_scan("fly1dpd")
                     RE(fly1dpd(eval(self.det),
                             eval(self.motor1),
                             self.mot1_s,
@@ -2549,6 +2558,7 @@ class Ui(QtWidgets.QMainWindow):
                 #          self.mot1_steps,
                 #          self.dwell_t))
 
+                self._log_fly_scan("fly1dpd")
                 RE(fly1dpd(eval(self.det),
                         eval(self.motor1),
                         self.mot1_s,
@@ -2570,6 +2580,7 @@ class Ui(QtWidgets.QMainWindow):
                     if choice == QMessageBox.Yes:
 
                         #self.progress_bar_update(self.mot1_steps*self.mot2_steps,int(self.dwell_t*10000))
+                        self._log_fly_scan("fly2dpd")
                         RE(fly2dpd(eval(self.det),
                                  eval(self.motor1),
                                  self.mot1_s,
@@ -2587,6 +2598,7 @@ class Ui(QtWidgets.QMainWindow):
             else:
 
                 #self.progress_bar_update(self.mot1_steps*self.mot2_steps,int(self.dwell_t*10000))
+                self._log_fly_scan("fly2dpd")
                 RE(fly2dpd(eval(self.det),
                          eval(self.motor1),
                          self.mot1_s,
@@ -2689,7 +2701,7 @@ class Ui(QtWidgets.QMainWindow):
 
         RE(bps.movr(mot_name, move_by * unit_conv_factor))
         #mot_name.move(mot_name.position+move_by * unit_conv_factor) #avoids RE errors if user clicks frequently 
-        self.statusbar.showMessage(f'{mot_name.name} moved by {move_by} um ')
+        self.statusbar.showMessage(f'{mot_name.name} moved by {move_by} um to {mot_name.position:.4f}')
 
     @show_error_message_box
     def move_motor_with_pv(self, val_box, mot_name, unit_conv_factor= 1, neg=False):
@@ -2708,7 +2720,7 @@ class Ui(QtWidgets.QMainWindow):
             move_by = val_box.value()
 
         caput(pv_name, position+move_by * unit_conv_factor)
-        self.statusbar.showMessage(f'{mot_name.name} moved by {move_by} um ')
+        self.statusbar.showMessage(f'{mot_name.name} moved by {move_by} um to {position + move_by * unit_conv_factor:.4f}')
 
     def connect_zp_stages(self):
         #zp navigation
@@ -4328,6 +4340,30 @@ class Ui(QtWidgets.QMainWindow):
         if getattr(self, "qserver_monitor", None) is not None:
             self.qserver_monitor.stop()
 
+    def _activity_log_context(self):
+        """Session details saved at the top of the activity log (read when the log is saved)."""
+        return {"proposal": {"proposal_num": self.le_proposal_num.text().strip(),
+                             "pi": self.le_username.text().strip(),
+                             "experimenters": self.le_experimenters.text().strip(),
+                             "sample_or_title": self.le_sample_name.text().strip()},
+                "microscope": self.microscope_profiles.get("active")}
+
+    def _log_fly_scan(self, plan):
+        """Log a fly scan with all its parameters just before it starts."""
+        params = {"detectors": self.det, "motor1": self.motor1, "start1": self.mot1_s, "end1": self.mot1_e,
+                  "steps1": self.mot1_steps, "dwell_s": self.dwell_t}
+        text = f"{plan} started: {self.det}, {self.motor1} {self.mot1_s} to {self.mot1_e} ({self.mot1_steps} steps)"
+        if plan.startswith("fly2d"):
+            params.update(motor2=self.motor2, start2=self.mot2_s, end2=self.mot2_e, steps2=self.mot2_steps)
+            text += f", {self.motor2} {self.mot2_s} to {self.mot2_e} ({self.mot2_steps} steps)"
+        log_event(self.activity_log, "scan", f"{text}, dwell {self.dwell_t} s", plan=plan, params=params)
+
+    def _save_activity_log(self, reason):
+        log = getattr(self, "activity_log", None)
+        if log is not None:
+            log_event(log, "session", reason)
+            save_activity_log(log)
+
     def closeEvent(self,event):
         reply = QMessageBox.question(self, 'Quit GUI', "Are you sure you want to close the window?")
         if reply != QMessageBox.Yes:
@@ -4340,6 +4376,7 @@ class Ui(QtWidgets.QMainWindow):
 
         self._stop_all_threads()
         plt.close('all')
+        self._save_activity_log("GUI closed")
         event.accept()
         QApplication.closeAllWindows()
 
@@ -4357,6 +4394,7 @@ class Ui(QtWidgets.QMainWindow):
 
         self._stop_all_threads()
         plt.close('all')
+        self._save_activity_log("GUI closed (Options > Exit)")
         QApplication.closeAllWindows()
         print('quit application')
         sys.exit()
