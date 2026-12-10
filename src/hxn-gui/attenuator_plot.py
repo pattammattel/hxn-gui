@@ -1,7 +1,8 @@
 """Attenuator plots for the Filters tab (pyqtgraph), laid out like the XrayDB web app:
 left, transmitted/attenuated fraction vs energy for the inserted filters; right, 1/e length of each filter material.
 
-A toolbar above the plots saves them as an image, copies them to the clipboard, and saves the raw data as CSV.
+A toolbar above the plots saves them as an image, copies them to the clipboard, saves the raw data as CSV,
+and pops out a copy in its own window that follows the embedded plots.
 
 Example:
     panel = make_attenuation_panel()
@@ -22,13 +23,14 @@ ENERGY_STEP_EV = 50
 LOG_FLOOR = 1e-30  # keeps the log axis finite for very thick stacks at low energy
 
 
-def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None):
+def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None, allow_popout=True):
     """
     Build the plot panel; call panel.update_plot(inserted, energy_ev, suggested) to redraw.
 
     Args:
         banks: filter bank definitions, see attenuator_calc.FILTER_BANKS
         parent: optional parent widget
+        allow_popout: add a "Pop Out" button that opens a copy in its own window, kept in sync with this panel
 
     Returns:
         QWidget with a toolbar and the two plots
@@ -49,6 +51,11 @@ def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None):
     pb_save_data.setObjectName("pb_atten_plot_save_data")
     for w in (cb_log, pb_save_img, pb_copy, pb_save_data):
         bar.addWidget(w)
+    pb_popout = None
+    if allow_popout:
+        pb_popout = QtWidgets.QPushButton("Pop Out")
+        pb_popout.setObjectName("pb_atten_plot_popout")
+        bar.addWidget(pb_popout)
     bar.addStretch()
     vbox.addLayout(bar)
 
@@ -76,10 +83,12 @@ def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None):
         p.addItem(m)
 
     state = {"inserted": None, "energy_ev": None, "suggested": None, "curves": None,
-             "dir": os.path.expanduser("~")}
+             "dir": os.path.expanduser("~"), "popups": []}
 
     def update_plot(inserted, energy_ev=None, suggested=None):
         """Redraw for a filter combination; energy_ev marks the beam energy, suggested is drawn dashed."""
+        for popup in state["popups"]:  # pop-out copies follow the embedded panel
+            popup.update_plot(inserted, energy_ev, suggested)
         curves = calc.attenuation_curves(inserted, ENERGY_RANGE_EV, ENERGY_STEP_EV, suggested, banks)
         state.update(inserted=inserted, energy_ev=energy_ev, suggested=suggested, curves=curves)
         e = curves["energy_eV"]
@@ -142,9 +151,24 @@ def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None):
         except OSError as exc:
             QtWidgets.QMessageBox.warning(panel, "Save Data", f"Could not save {path}: {exc}")
 
+    def pop_out():
+        # Top-level window (no parent) so it can be moved to another screen; deleted when closed.
+        popup = make_attenuation_panel(banks, allow_popout=False)
+        popup.setWindowTitle("Attenuator Transmission")
+        popup.setAttribute(Qt.WA_DeleteOnClose)
+        popup.resize(1200, 550)
+        state["popups"].append(popup)
+        popup.destroyed.connect(lambda *_: state["popups"].remove(popup) if popup in state["popups"] else None)
+        if state["curves"] is not None:
+            popup.update_plot(state["inserted"], state["energy_ev"], state["suggested"])
+        popup.findChild(QtWidgets.QCheckBox, "cb_atten_plot_log").setChecked(cb_log.isChecked())
+        popup.show()
+
     cb_log.toggled.connect(set_log)
     pb_save_img.clicked.connect(save_image)
     pb_copy.clicked.connect(copy_image)
     pb_save_data.clicked.connect(save_data)
+    if pb_popout is not None:
+        pb_popout.clicked.connect(pop_out)
     panel.update_plot = update_plot
     return panel

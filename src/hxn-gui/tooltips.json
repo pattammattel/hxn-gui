@@ -292,6 +292,7 @@
     "dsb_roi_auto_percentile": "ROI Planner auto selection: pixels at or above this intensity percentile of the displayed element count as bright. Raise it to keep only the strongest spots.",
     "pb_atten_apply": "Insert and remove filters to match the best suggestion. Only slots that change get a command, inserts first, one every 0.5 s.",
     "pb_atten_plot_copy": "Copy both attenuation plots to the clipboard as an image, to paste into a logbook or slides.",
+    "pb_atten_plot_popout": "Open a copy of the attenuation plots in its own window (e.g. to move to another screen). It updates with the embedded plots; open as many as you like.",
     "pb_atten_plot_save_data": "Save the plotted data as CSV: energy (eV), transmitted, attenuated, suggested transmitted (if any), and the 1/e length of Al and Si (µm). The filter combination is in the header.",
     "pb_atten_plot_save_image": "Save both attenuation plots as one image (PNG or JPEG).",
     "pb_atten_suggest": "Find the filter combination whose transmission is closest to the target at this energy (closest in log scale; ties go to fewer filters). Shows the best and two alternatives.",

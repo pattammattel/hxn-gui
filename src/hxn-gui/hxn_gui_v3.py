@@ -292,6 +292,7 @@ class Ui(QtWidgets.QMainWindow):
         self.actionClose_Application.triggered.connect(self.close_application)
         self.actionRestart.triggered.connect(self.reload_gui)
         self.actionExit.triggered.connect(self.close_application)
+        self.actionCopy_GUI_Screenshot.triggered.connect(self.copy_gui_screenshot)
 
         #some initializations
         print("Initializing GUI parameters...")
@@ -3790,6 +3791,11 @@ class Ui(QtWidgets.QMainWindow):
 
     def close_all_plots(self):
         plt.close('all')
+
+    def copy_gui_screenshot(self):
+        """Copy an image of the whole GUI window (as currently shown) to the clipboard, ready to paste."""
+        QApplication.clipboard().setPixmap(self.grab())
+        self.statusbar.showMessage("GUI screenshot copied to the clipboard", 4000)
 
     def connect_alignment_tools(self):
                 #alignment
