@@ -6447,7 +6447,7 @@ Apply All Corrections
        <attribute name="title">
         <string>Data Aquisition</string>
        </attribute>
-       <layout class="QGridLayout" name="scan_tab_grid">
+       <layout class="QGridLayout" name="scan_tab_grid" rowstretch="0,0,0,0,1">
         <item row="0" column="0">
          <widget class="QGroupBox" name="gb_flyscan">
           <property name="sizePolicy">
@@ -8734,7 +8734,7 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                 </layout>
                </item>
-               <item row="6" column="0">
+               <item row="1" column="1" rowspan="5" alignment="Qt::AlignTop">
                 <layout class="QGridLayout" name="gb_attenuators_calc_grid">
                  <item row="0" column="0">
                   <widget class="QLabel" name="label_atten_energy">
@@ -10142,6 +10142,12 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>+</string>
                  </property>
@@ -10293,6 +10299,12 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>-</string>
                  </property>
@@ -10305,6 +10317,12 @@ Show Meta Data
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
                  </property>
                  <property name="text">
                   <string>   -   </string>
@@ -10435,6 +10453,12 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>+</string>
                  </property>
@@ -10463,6 +10487,12 @@ Show Meta Data
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
                  </property>
                  <property name="text">
                   <string>  +  </string>
@@ -10508,6 +10538,12 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>+</string>
                  </property>
@@ -10533,6 +10569,12 @@ Show Meta Data
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
                  </property>
                  <property name="text">
                   <string>-</string>
@@ -10591,6 +10633,12 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>-</string>
                  </property>
@@ -10603,6 +10651,12 @@ Show Meta Data
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
+                 </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
                  </property>
                  <property name="text">
                   <string>+</string>
@@ -10645,12 +10699,18 @@ Show Meta Data
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
+                 <property name="minimumSize">
+                  <size>
+                   <width>40</width>
+                   <height>22</height>
+                  </size>
+                 </property>
                  <property name="text">
                   <string>-</string>
                  </property>
                 </widget>
                </item>
-               <item row="0" column="2">
+               <item row="0" column="0" colspan="5">
                 <widget class="QPushButton" name="pb_zp_stop_all_sample">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -10662,9 +10722,7 @@ Show Meta Data
                   <string notr="true">color: rgb(239, 41, 41);</string>
                  </property>
                  <property name="text">
-                  <string>
-Stop All Sample Motion
-</string>
+                  <string>Stop All Sample Motion</string>
                  </property>
                 </widget>
                </item>
@@ -10680,7 +10738,7 @@ Stop All Sample Motion
           <item>
            <widget class="QGroupBox" name="gb_plotting">
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
@@ -10880,6 +10938,19 @@ Stop All Sample Motion
                </property>
               </widget>
              </item>
+             <item>
+              <spacer name="gb_plotting_vspacer">
+               <property name="orientation">
+                <enum>Qt::Vertical</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>0</width>
+                 <height>0</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
             </layout>
            </widget>
           </item>
@@ -10940,20 +11011,20 @@ Stop All Sample Motion
             </layout>
            </widget>
           </item>
-          <item>
-           <spacer name="right_column_vspacer">
-            <property name="orientation">
-             <enum>Qt::Vertical</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>0</width>
-              <height>0</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
          </layout>
+        </item>
+        <item row="4" column="0" colspan="2">
+         <spacer name="scan_tab_bottom_vspacer">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>0</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
         </item>
        </layout>
       </widget>

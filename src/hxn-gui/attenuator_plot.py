@@ -21,7 +21,7 @@ import attenuator_calc as calc
 ENERGY_RANGE_EV = (5000, 30000)
 ENERGY_STEP_EV = 50
 LOG_FLOOR = 1e-30  # keeps the log axis finite for very thick stacks at low energy
-PLOT_MIN_HEIGHT = 250  # px; below the attenuator group's height, so the plots never make the page taller
+PLOT_MIN_HEIGHT = 150  # px; below the attenuator group's height, so the plots never make the page taller
 
 
 def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None, allow_popout=True):
@@ -72,7 +72,7 @@ def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None, allow_popout=Tr
     legend = p_trans.addLegend(offset=(-10, 10))  # top right: curves start at the left edge
     p_trans.showGrid(x=True, y=True, alpha=0.3)
     p_trans.setLabel("bottom", "Energy (eV)")
-    p_trans.setLabel("left", "transmitted / attenuated fraction")
+    p_trans.setLabel("left", "fraction")  # short: the plots can be only ~150 px tall
     c_trans = p_trans.plot(pen=pg.mkPen("#1f77b4", width=2), name="transmitted")
     c_att = p_trans.plot(pen=pg.mkPen("#ff7f0e", width=2), name="attenuated")
     c_sugg = p_trans.plot(pen=pg.mkPen("#2ca02c", width=2, style=Qt.DashLine))
