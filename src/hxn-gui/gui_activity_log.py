@@ -170,6 +170,51 @@ def watch_status_bar(log, status_bar):
     status_bar.messageChanged.connect(lambda msg: msg.strip() and log_event(log, "status", msg.strip()))
 
 
+def _session_info(log):
+    """Session details for the file header / copied text (context_fn errors are recorded, not raised)."""
+    session = {"kind": "session", "start": log["start"].isoformat(timespec="seconds"),
+               "end": datetime.datetime.now().isoformat(timespec="seconds"),
+               "login_user": getpass.getuser(), "host": socket.gethostname(), "n_events": len(log["records"])}
+    if log["context_fn"] is not None:
+        try:
+            session.update(log["context_fn"]())
+        except Exception as exc:  # proposal fields are best effort; never lose the log because of them
+            session["context_error"] = str(exc)
+    return session
+
+
+def log_as_text(log):
+    """
+    The whole session as plain text: session details, then one line per event (all events, not only those
+    still shown in the Log tab).
+
+    Args:
+        log: state from start_activity_log()
+
+    Returns:
+        str, e.g. for the clipboard or an e-logbook
+    """
+    session = _session_info(log)
+    lines = [f"HXN GUI activity log, session started {session['start']} by {session['login_user']} "
+             f"on {session['host']} (copied {session['end']})"]
+    for key, value in session.items():
+        if isinstance(value, dict):
+            lines += [f"  {k}: {v}" for k, v in value.items() if v]
+        elif key not in ("kind", "start", "end", "login_user", "host") and value:
+            lines.append(f"  {key}: {value}")
+    lines.append("")
+    for r in log["records"]:
+        where = f"[{r['where']}] " if r.get("where") else ""
+        lines.append(f"{r['time'].replace('T', ' ')}  {where}{r['message']}")
+    return "\n".join(lines)
+
+
+def copy_log_to_clipboard(log):
+    """Copy log_as_text(log) to the clipboard."""
+    QtWidgets.QApplication.clipboard().setText(log_as_text(log))
+    print(f"[LOG] {len(log['records'])} GUI events copied to the clipboard")
+
+
 def save_activity_log(log, log_dir=LOG_DIR):
     """
     Write the whole session to its .jsonl file (rewritten on each call, so calling twice is safe).
@@ -183,14 +228,7 @@ def save_activity_log(log, log_dir=LOG_DIR):
     """
     if log["path"] is not None and len(log["records"]) == log["saved_count"]:
         return None
-    session = {"kind": "session", "start": log["start"].isoformat(timespec="seconds"),
-               "end": datetime.datetime.now().isoformat(timespec="seconds"),
-               "login_user": getpass.getuser(), "host": socket.gethostname(), "n_events": len(log["records"])}
-    if log["context_fn"] is not None:
-        try:
-            session.update(log["context_fn"]())
-        except Exception as exc:  # proposal fields are best effort; never lose the log because of them
-            session["context_error"] = str(exc)
+    session = _session_info(log)
     name = f"hxn_gui_{log['start']:%Y%m%d_%H%M%S}.jsonl"
     for folder in (log_dir, FALLBACK_LOG_DIR):
         path = os.path.join(folder, f"{log['start']:%Y-%m-%d}", name)

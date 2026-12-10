@@ -14793,7 +14793,7 @@ Plot
         <string>Log</string>
        </attribute>
        <layout class="QGridLayout" name="tab_log_grid">
-        <item row="0" column="0">
+        <item row="0" column="0" colspan="2">
          <widget class="QPlainTextEdit" name="pte_log">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
@@ -14801,7 +14801,33 @@ Plot
             <verstretch>0</verstretch>
            </sizepolicy>
           </property>
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+          <property name="undoRedoEnabled">
+           <bool>false</bool>
+          </property>
          </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QPushButton" name="pb_copy_log">
+          <property name="text">
+           <string>Copy Log to Clipboard</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <spacer name="tab_log_hspacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>0</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
         </item>
        </layout>
       </widget>
