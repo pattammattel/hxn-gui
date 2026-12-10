@@ -55,6 +55,7 @@ from gui_activity_log import (start_activity_log, log_event, log_error, watch_wi
                               save_activity_log, copy_log_to_clipboard, install_error_capture, connect_comment_box)
 import utilities
 import screenshots
+from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -2915,6 +2916,15 @@ class Ui(QtWidgets.QMainWindow):
         self.dsb_target_e.valueChanged.connect(lambda:self.update_energy_calc(self.dsb_target_e.value()))
         self.sb_harmonic.valueChanged.connect(lambda:self.update_energy_calc(self.dsb_target_e.value()))
 
+        # Calibration foil wheel: one button per slot; moves foil_wheel.motor without RE and without waiting
+        self.foil_wheel_widget = FoilWheelWidget(lambda: globals().get("foil_wheel"),
+                                                 self.lbl_foil_status, self.lbl_foil_position)
+        self.w_foil_wheel.layout().addWidget(self.foil_wheel_widget)
+        self.foil_wheel_widget.message.connect(self.statusbar.showMessage)
+        self.pb_foil_refresh.clicked.connect(self.foil_wheel_widget.refresh)
+        self.pb_foil_stop.clicked.connect(self.foil_wheel_widget.stop)
+        self.energy.installEventFilter(self)  # read the wheel when the Energy Change tab opens
+
         # Seed the target energy with the current mono energy at startup instead
         # of waiting for the first live-update tick (thread may be disabled).
         if not OFFLINE_MODE:
@@ -3737,6 +3747,9 @@ class Ui(QtWidgets.QMainWindow):
             if mono_kev > 0:  # follow the mono when the tab opens; the user can still type another energy
                 self.db_atten_energy.setValue(mono_kev)
             self.refresh_attenuators()
+        elif obj is self.energy and event.type() == QtCore.QEvent.Type.Show:
+            if self.foil_wheel_widget.target is None:  # don't overwrite the 'moving' display
+                self.foil_wheel_widget.refresh()
         return super().eventFilter(obj, event)
 
     def SSA2_Pos(self, x, y):

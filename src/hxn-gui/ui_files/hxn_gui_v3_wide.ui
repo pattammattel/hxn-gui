@@ -2567,6 +2567,93 @@ indicator {
           <property name="title">
            <string>Calibration Foils</string>
           </property>
+          <layout class="QHBoxLayout" name="gb_calib_foil_hbox">
+           <item>
+            <widget class="QWidget" name="w_foil_wheel">
+             <layout class="QVBoxLayout" name="w_foil_wheel_vbox">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <layout class="QVBoxLayout" name="gb_calib_foil_status_vbox">
+             <item>
+              <widget class="QLabel" name="lbl_foil_status">
+               <property name="minimumSize">
+                <size>
+                 <width>280</width>
+                 <height>60</height>
+                </size>
+               </property>
+               <property name="text">
+                <string>Foil: unknown (click Read Position)</string>
+               </property>
+               <property name="alignment">
+                <set>Qt::AlignCenter</set>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLabel" name="lbl_foil_position">
+               <property name="text">
+                <string>Wheel position: -</string>
+               </property>
+               <property name="alignment">
+                <set>Qt::AlignCenter</set>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <layout class="QHBoxLayout" name="gb_calib_foil_buttons_hbox">
+               <item>
+                <widget class="QPushButton" name="pb_foil_refresh">
+                 <property name="text">
+                  <string>Read Position</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="pb_foil_stop">
+                 <property name="styleSheet">
+                  <string notr="true">color: rgb(239, 41, 41);</string>
+                 </property>
+                 <property name="text">
+                  <string>Stop Wheel</string>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </item>
+             <item>
+              <spacer name="gb_calib_foil_vspacer">
+               <property name="orientation">
+                <enum>Qt::Vertical</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>0</width>
+                 <height>0</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
+            </layout>
+           </item>
+          </layout>
          </widget>
         </item>
        </layout>
