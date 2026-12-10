@@ -30,9 +30,17 @@ def format_error_report(action, exc, tb_text):
     ])
 
 
+ERROR_REPORT_HOOKS = []  # callables (action, exc, report_text), e.g. the GUI activity log; called for every error report
+
+
 def show_error_report(parent, title, summary, action, exc):
     # Call from inside an except block so format_exc() has the active traceback.
     report = format_error_report(action, exc, traceback.format_exc())
+    for hook in ERROR_REPORT_HOOKS:
+        try:
+            hook(action, exc, report)
+        except Exception as hook_exc:  # a logging problem must never hide the error dialog
+            print(f"[ERROR REPORT] hook failed: {hook_exc}")
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Critical)
     box.setWindowTitle(title)

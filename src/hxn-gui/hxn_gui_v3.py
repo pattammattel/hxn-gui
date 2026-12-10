@@ -49,8 +49,9 @@ from utilities import *
 from element_lines import *
 from mll_tomo_gui import *
 from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_map, get_scan_extent
-from gui_activity_log import (start_activity_log, log_event, watch_widgets, watch_status_bar, save_activity_log,
-                              copy_log_to_clipboard)
+from gui_activity_log import (start_activity_log, log_event, log_error, watch_widgets, watch_status_bar,
+                              save_activity_log, copy_log_to_clipboard, install_error_capture)
+import utilities
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -284,6 +285,9 @@ class Ui(QtWidgets.QMainWindow):
         self.activity_log = start_activity_log(self.pte_log, context_fn=self._activity_log_context)
         n_watched = watch_widgets(self.activity_log, self)
         watch_status_bar(self.activity_log, self.statusbar)
+        install_error_capture(self.activity_log)  # uncaught exceptions and warnings, with tracebacks
+        utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
+            lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))
         print(f"Activity log: watching {n_watched} widgets")
 

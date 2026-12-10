@@ -2,7 +2,8 @@
 
 Every named button, combo box, spin box, line edit, tab bar and menu action is watched (user actions only,
 not programmatic changes), plus status-bar messages (motor moves etc.). The GUI adds its own entries for
-important actions, e.g. fly scans with their parameters.
+important actions, e.g. fly scans with their parameters. Errors are recorded with their traceback (error
+dialogs, uncaught exceptions in Qt slots and threads), and Python warnings with their source line.
 
 File: LOG_DIR/<YYYY-MM-DD>/hxn_gui_<YYYYMMDD_HHMMSS>.jsonl (session start time). The first line is the session
 (times, login user, host, proposal details); each further line is one event.
@@ -19,12 +20,21 @@ import getpass
 import json
 import os
 import socket
+import sys
+import threading
+import traceback
+import warnings
 
-from qtpy import QtGui, QtWidgets
+from qtpy import QtCore, QtGui, QtWidgets
 
 LOG_DIR = "/nsls2/data/hxn/legacy/users/hxn-control-gui_log"
 FALLBACK_LOG_DIR = os.path.expanduser("~/hxn-control-gui_log")  # used when LOG_DIR cannot be written
 MAX_LOG_LINES = 5000  # lines kept in the Log tab (the saved file keeps everything)
+
+
+class _TextRelay(QtCore.QObject):
+    """Delivers Log-tab lines on the GUI thread (errors and warnings can come from background threads)."""
+    line = QtCore.Signal(str)
 
 
 def start_activity_log(text_widget=None, context_fn=None):
@@ -38,11 +48,14 @@ def start_activity_log(text_widget=None, context_fn=None):
     Returns:
         dict with the log state; pass it to the other functions
     """
+    relay = None
     if text_widget is not None:
         text_widget.setReadOnly(True)
         text_widget.setMaximumBlockCount(MAX_LOG_LINES)
-    log = {"records": [], "start": datetime.datetime.now(), "text": text_widget, "context_fn": context_fn,
-           "values": {}, "path": None, "saved_count": 0}
+        relay = _TextRelay(text_widget)  # created on the GUI thread, so emits from other threads are queued
+        relay.line.connect(text_widget.appendPlainText)
+    log = {"records": [], "start": datetime.datetime.now(), "text": text_widget, "relay": relay,
+           "context_fn": context_fn, "values": {}, "path": None, "saved_count": 0}
     atexit.register(save_activity_log, log)  # also covers the bsui session exiting without closing the window
     log_event(log, "session", "GUI started")
     return log
@@ -65,9 +78,66 @@ def log_event(log, kind, message, where="", **details):
         record["where"] = where
     record.update(details)
     log["records"].append(record)
-    if log["text"] is not None:
+    if log["relay"] is not None:
         prefix = f"[{where}] " if where else ""
-        log["text"].appendPlainText(f"{now:%H:%M:%S}  {prefix}{message}")
+        text = f"{now:%H:%M:%S}  {prefix}{message}"
+        if details.get("traceback"):
+            text += "\n" + "\n".join("        " + line for line in details["traceback"].rstrip().splitlines())
+        log["relay"].line.emit(text)
+
+
+def log_error(log, message, tb_text="", where="", kind="error", save=True):
+    """
+    Record an error with its traceback, and save the log right away (from the GUI thread) so the traceback
+    is on disk even if the session never closes cleanly.
+
+    Args:
+        log: state from start_activity_log()
+        message: one-line description, e.g. "run_fly_scan: ValueError: ..."
+        tb_text: formatted traceback
+        where: GUI location or source (optional)
+        kind: "error" (caught, shown in a dialog) or "uncaught"
+        save: save the log file after recording
+    """
+    log_event(log, kind, message, where, traceback=tb_text)
+    if save and threading.current_thread() is threading.main_thread():
+        save_activity_log(log)  # context_fn reads widgets, so only from the GUI thread
+
+
+def install_error_capture(log):
+    """
+    Also record uncaught exceptions (Qt slots, background threads) and Python warnings.
+    The previous hooks still run, so tracebacks and warnings are printed as before.
+
+    Args:
+        log: state from start_activity_log()
+    """
+    old_excepthook, old_thread_hook, old_showwarning = sys.excepthook, threading.excepthook, warnings.showwarning
+
+    def excepthook(exc_type, exc, tb):
+        try:
+            log_error(log, f"uncaught {exc_type.__name__}: {exc}",
+                      "".join(traceback.format_exception(exc_type, exc, tb)), kind="uncaught")
+        finally:
+            old_excepthook(exc_type, exc, tb)
+
+    def thread_hook(args):
+        try:
+            name = args.thread.name if args.thread else "?"
+            log_error(log, f"uncaught {args.exc_type.__name__} in thread {name}: {args.exc_value}",
+                      "".join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback)),
+                      kind="uncaught")
+        finally:
+            old_thread_hook(args)
+
+    def showwarning(message, category, filename, lineno, file=None, line=None):
+        try:
+            log_event(log, "warning", f"{category.__name__}: {message}", f"{os.path.basename(filename)}:{lineno}",
+                      file=filename, line=lineno)
+        finally:
+            old_showwarning(message, category, filename, lineno, file, line)
+
+    sys.excepthook, threading.excepthook, warnings.showwarning = excepthook, thread_hook, showwarning
 
 
 def widget_location(widget):
@@ -206,6 +276,8 @@ def log_as_text(log):
     for r in log["records"]:
         where = f"[{r['where']}] " if r.get("where") else ""
         lines.append(f"{r['time'].replace('T', ' ')}  {where}{r['message']}")
+        if r.get("traceback"):
+            lines += ["        " + line for line in r["traceback"].rstrip().splitlines()]
     return "\n".join(lines)
 
 
@@ -215,17 +287,18 @@ def copy_log_to_clipboard(log):
     print(f"[LOG] {len(log['records'])} GUI events copied to the clipboard")
 
 
-def save_activity_log(log, log_dir=LOG_DIR):
+def save_activity_log(log, log_dir=None):
     """
     Write the whole session to its .jsonl file (rewritten on each call, so calling twice is safe).
 
     Args:
         log: state from start_activity_log()
-        log_dir: top folder; a <YYYY-MM-DD> sub-folder is made for the session start date
+        log_dir: top folder (default LOG_DIR); a <YYYY-MM-DD> sub-folder is made for the session start date
 
     Returns:
         path written, or None if there was nothing new to save
     """
+    log_dir = log_dir or LOG_DIR
     if log["path"] is not None and len(log["records"]) == log["saved_count"]:
         return None
     session = _session_info(log)
