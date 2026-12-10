@@ -8618,6 +8618,124 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                 </layout>
                </item>
+               <item row="4" column="0">
+                <layout class="QHBoxLayout" name="gb_attenuators_insert_all_hbox">
+                 <item>
+                  <widget class="QPushButton" name="pb_al_filter_insert_all">
+                   <property name="text">
+                    <string>Al Insert All</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_si_filter_insert_all">
+                   <property name="text">
+                    <string>Si Insert All</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item row="5" column="0">
+                <layout class="QHBoxLayout" name="gb_attenuators_remove_all_hbox">
+                 <item>
+                  <widget class="QPushButton" name="pb_al_filter_remove_all">
+                   <property name="text">
+                    <string>Al Remove All</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_si_filter_remove_all">
+                   <property name="text">
+                    <string>Si Remove All</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item row="6" column="0">
+                <layout class="QGridLayout" name="gb_attenuators_calc_grid">
+                 <item row="0" column="0">
+                  <widget class="QLabel" name="label_atten_energy">
+                   <property name="text">
+                    <string>Energy (keV)</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="1">
+                  <widget class="QDoubleSpinBox" name="db_atten_energy">
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="minimum">
+                    <double>4.000000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>40.000000000000000</double>
+                   </property>
+                   <property name="singleStep">
+                    <double>0.100000000000000</double>
+                   </property>
+                   <property name="value">
+                    <double>9.000000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0" colspan="2">
+                  <widget class="QLabel" name="lbl_atten_transmission">
+                   <property name="text">
+                    <string>Transmission: -</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="label_atten_target">
+                   <property name="text">
+                    <string>Target T</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QLineEdit" name="le_atten_target">
+                   <property name="text">
+                    <string>0.1</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QPushButton" name="pb_atten_suggest">
+                   <property name="text">
+                    <string>Suggest Filters</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="1">
+                  <widget class="QPushButton" name="pb_atten_apply">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Insert Suggested</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0" colspan="2">
+                  <widget class="QLabel" name="lbl_atten_suggestion">
+                   <property name="text">
+                    <string/>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="5" column="0" colspan="2">
+                  <widget class="QPushButton" name="pb_atten_plot">
+                   <property name="text">
+                    <string>Plot Attenuation</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
                <item row="1" column="0">
                 <layout class="QGridLayout" name="gb_attenuators_grid_2">
                  <item row="1" column="0">

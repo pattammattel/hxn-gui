@@ -48,7 +48,9 @@ HXNSampleExchanger = SampleExchangeProtocol()
 from utilities import *
 from element_lines import *
 from mll_tomo_gui import *
-from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_map, get_scan_extent
+from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_map, get_scan_extent
+import attenuator_calc
+from attenuator_plot import make_attenuation_window
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -66,13 +68,11 @@ VENTED_PRESSURE_THRESHOLD = 700
 button_plans_path = os.path.join(ui_path, 'button_plans.json')
 MICROSCOPE_MODES = ("ZP", "MLL")
 # Attenuator toggle buttons (gb_attenuators) -> (filter bank in the bsui session, thickness in um).
-ATTENUATOR_BUTTONS = {
-    "pb_al_filter_1600": ("al_filter", 1600), "pb_al_filter_800": ("al_filter", 800),
-    "pb_al_filter_400": ("al_filter", 400), "pb_al_filter_200": ("al_filter", 200),
-    "pb_si_filter_1200": ("si_filter", 1200), "pb_si_filter_600": ("si_filter", 600),
-    "pb_si_filter_300": ("si_filter", 300), "pb_si_filter_110": ("si_filter", 110),
-}
+# Materials and thicknesses live in attenuator_calc.FILTER_BANKS; keep them in step with HxnFilterBank.
+ATTENUATOR_BUTTONS = {f"pb_{bank}_{t}": (bank, t)
+                      for bank, info in attenuator_calc.FILTER_BANKS.items() for t in info["thicknesses_um"]}
 ATTENUATOR_READBACK_MS = 1500  # wait after a click before reading the Status PVs
+ATTENUATOR_STEP_MS = 500  # gap between commands in Insert All / Remove All, as in HxnFilterBank.remove_all
 
 # JSON scan tabs (Tomography, Diffraction): widgets live in the .ui and are named
 # <kind>__<group>__<key> after their JSON path; buttons follow pb_<kind>_import, pb_run_<kind>_json, etc.
@@ -3274,6 +3274,17 @@ class Ui(QtWidgets.QMainWindow):
             button.clicked.connect(lambda checked, b=button, f=bank, t=thickness: self.set_attenuator(b, f, t, checked))
         # Read the filter status only when the Filters tab is opened (no live polling).
         self.tab_det_filters.installEventFilter(self)
+        for bank in ("al_filter", "si_filter"):
+            getattr(self, f"pb_{bank}_insert_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, True))
+            getattr(self, f"pb_{bank}_remove_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, False))
+        # Transmission calculator: estimate, suggest filters for a target, plot
+        self._atten_suggestion = None
+        self._atten_plot_win = None
+        self.db_atten_energy.valueChanged.connect(self._atten_energy_changed)
+        self.le_atten_target.returnPressed.connect(self.suggest_attenuators)
+        self.pb_atten_suggest.clicked.connect(self.suggest_attenuators)
+        self.pb_atten_apply.clicked.connect(self.apply_attenuator_suggestion)
+        self.pb_atten_plot.clicked.connect(self.plot_attenuation)
 
         #fluorescence det
         self.pb_vortexOUT.clicked.connect(lambda:self.vortexOUT())
@@ -3575,8 +3586,108 @@ class Ui(QtWidgets.QMainWindow):
                 button.setChecked(not insert)
             print(f"[FILTER] {bank_name} {thickness} um: {'insert' if insert else 'remove'} failed: {exc}")
             return
+        self.update_attenuation()  # estimate now; the readback below corrects it if the filter did not move
         # Show where the filter actually ended up once it has had time to move.
         QTimer.singleShot(ATTENUATOR_READBACK_MS, self.refresh_attenuators)
+
+    def _send_attenuator_commands(self, commands):
+        """Send insert/remove commands ATTENUATOR_STEP_MS apart on Qt timers (GUI stays responsive),
+        then update the buttons from the Status PVs.
+
+        Args:
+            commands: list of (bank_name, thickness_um, insert) tuples
+        """
+        def send(bank_name, thickness, insert):
+            try:
+                bank = globals().get(bank_name)
+                if bank is None:
+                    raise NameError(f"{bank_name} is not defined in this session")
+                bank.insert(thickness) if insert else bank.remove(thickness)
+            except Exception as exc:
+                print(f"[FILTER] {bank_name} {thickness} um: {'insert' if insert else 'remove'} failed: {exc}")
+
+        for i, (bank_name, thickness, insert) in enumerate(commands):
+            QTimer.singleShot(i * ATTENUATOR_STEP_MS, lambda b=bank_name, t=thickness, ins=insert: send(b, t, ins))
+        QTimer.singleShot(len(commands) * ATTENUATOR_STEP_MS + ATTENUATOR_READBACK_MS, self.refresh_attenuators)
+
+    def set_attenuator_bank(self, bank_name, insert):
+        """Insert or remove every filter in one bank, then update the buttons from the Status PVs.
+
+        Args:
+            bank_name: name of the HxnFilterBank in the bsui session ("al_filter" or "si_filter")
+            insert: True to insert all filters, False to remove all
+        """
+        bank = globals().get(bank_name)
+        if bank is None:
+            print(f"[FILTER] {bank_name} is not defined in this session")
+            return
+        self._send_attenuator_commands([(bank_name, t, insert) for t in bank.thicknesses])
+
+    def _checked_attenuators(self):
+        """Filters shown as inserted on the buttons: dict bank name -> list of thicknesses (um)."""
+        inserted = {bank: [] for bank in attenuator_calc.FILTER_BANKS}
+        for name, (bank, thickness) in ATTENUATOR_BUTTONS.items():
+            if getattr(self, name).isChecked():
+                inserted[bank].append(thickness)
+        return inserted
+
+    def update_attenuation(self):
+        """Show the transmission of the inserted filters at the energy in db_atten_energy."""
+        energy_ev = self.db_atten_energy.value() * 1000
+        inserted = self._checked_attenuators()
+        trans = attenuator_calc.stack_transmission(inserted, energy_ev)
+        self.lbl_atten_transmission.setText(
+            f"Transmission: {trans:.3g} ({attenuator_calc.describe(inserted)})")
+
+    def _atten_energy_changed(self):
+        # A suggestion is only valid at the energy it was made for.
+        self._atten_suggestion = None
+        self.pb_atten_apply.setEnabled(False)
+        self.lbl_atten_suggestion.setText("")
+        self.update_attenuation()
+
+    def suggest_attenuators(self):
+        """Find the filter combination closest to the target transmission (closest in log scale)."""
+        energy_ev = self.db_atten_energy.value() * 1000
+        try:
+            target = float(self.le_atten_target.text())
+            options = attenuator_calc.suggest_filters(target, energy_ev, n_best=3)
+        except ValueError as exc:
+            self.lbl_atten_suggestion.setText(f"Enter a target between 0 and 1, e.g. 0.01 or 1e-3. ({exc})")
+            self._atten_suggestion = None
+            self.pb_atten_apply.setEnabled(False)
+            return
+        (best, trans), others = options[0], options[1:]
+        self._atten_suggestion = best
+        self.pb_atten_apply.setEnabled(True)
+        lines = [f"Best: {attenuator_calc.describe(best)} → T = {trans:.2g}"]
+        lines += [f"or: {attenuator_calc.describe(c)} → T = {t:.2g}" for c, t in others]
+        self.lbl_atten_suggestion.setText("\n".join(lines))
+        print(f"[ATTEN] target {target:g} at {energy_ev / 1000:.3f} keV -> {lines[0]}")
+
+    def apply_attenuator_suggestion(self):
+        """Insert/remove filters so the inserted set matches the suggestion (only changed slots get a command)."""
+        if self._atten_suggestion is None:
+            return
+        current = self._checked_attenuators()
+        commands = []
+        for bank, info in attenuator_calc.FILTER_BANKS.items():
+            for t in info["thicknesses_um"]:
+                want, have = t in self._atten_suggestion[bank], t in current[bank]
+                if want != have:
+                    commands.append((bank, t, want))
+        if not commands:
+            print("[ATTEN] suggested filters are already in place")
+            return
+        # Inserts before removals: while filters change the beam is only ever more attenuated (safer for detectors).
+        commands.sort(key=lambda c: not c[2])
+        self._send_attenuator_commands(commands)
+
+    def plot_attenuation(self):
+        """Pop-up plot of transmission vs energy for the inserted filters (suggestion dashed, if any)."""
+        self._atten_plot_win = make_attenuation_window(
+            self._checked_attenuators(), self.db_atten_energy.value() * 1000, suggested=self._atten_suggestion)
+        self._atten_plot_win.show()
 
     def refresh_attenuators(self):
         """Set each attenuator button from its Status PV and show the inserted totals in the group title.
@@ -3601,9 +3712,13 @@ class Ui(QtWidgets.QMainWindow):
                         button.setChecked(thickness in inserted)
             totals.append(f"{label} {sum(inserted)} µm")
         self.gb_attenuators.setTitle(f"Attenuators ({', '.join(totals)})")
+        self.update_attenuation()
 
     def eventFilter(self, obj, event):
         if obj is self.tab_det_filters and event.type() == QtCore.QEvent.Type.Show:
+            mono_kev = self.lcd_monoE.value()
+            if mono_kev > 0:  # follow the mono when the tab opens; the user can still type another energy
+                self.db_atten_energy.setValue(mono_kev)
             self.refresh_attenuators()
         return super().eventFilter(obj, event)
 
