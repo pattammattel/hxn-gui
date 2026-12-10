@@ -10631,6 +10631,59 @@ Stop All Sample Motion
              </property>
             </widget>
            </item>
+           <item row="4" column="0">
+            <layout class="QGridLayout" name="gb_plotting_screenshot_grid">
+             <item row="0" column="0">
+              <widget class="QLabel" name="label_screenshot_name">
+               <property name="text">
+                <string>Name</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1" colspan="4">
+              <widget class="QLineEdit" name="le_screenshot_name">
+               <property name="placeholderText">
+                <string>optional prefix, e.g. sample_A</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="label_screenshot">
+               <property name="text">
+                <string>Screenshot</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QPushButton" name="pb_screenshot_all">
+               <property name="text">
+                <string>All</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="2">
+              <widget class="QPushButton" name="pb_screenshot_1">
+               <property name="text">
+                <string>1</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="3">
+              <widget class="QPushButton" name="pb_screenshot_2">
+               <property name="text">
+                <string>2</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="4">
+              <widget class="QPushButton" name="pb_screenshot_3">
+               <property name="text">
+                <string>3</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
            <item row="2" column="0">
             <layout class="QGridLayout" name="gb_plotting_grid_2">
              <property name="rightMargin">
@@ -15035,7 +15088,7 @@ Plot
         <string>Log</string>
        </attribute>
        <layout class="QGridLayout" name="tab_log_grid">
-        <item row="0" column="0">
+        <item row="0" column="0" colspan="2">
          <widget class="QPlainTextEdit" name="pte_log">
           <property name="sizePolicy">
            <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
@@ -15043,7 +15096,33 @@ Plot
             <verstretch>0</verstretch>
            </sizepolicy>
           </property>
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+          <property name="undoRedoEnabled">
+           <bool>false</bool>
+          </property>
          </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QPushButton" name="pb_copy_log">
+          <property name="text">
+           <string>Copy Log to Clipboard</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <spacer name="tab_log_hspacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>0</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
         </item>
        </layout>
       </widget>
