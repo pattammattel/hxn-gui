@@ -30,6 +30,7 @@ from qtpy import QtCore, QtGui, QtWidgets
 LOG_DIR = "/nsls2/data/hxn/legacy/users/hxn-control-gui_log"
 FALLBACK_LOG_DIR = os.path.expanduser("~/hxn-control-gui_log")  # used when LOG_DIR cannot be written
 MAX_LOG_LINES = 5000  # lines kept in the Log tab (the saved file keeps everything)
+SKIP_PROPERTY = "activity_log_skip"  # widgets with this Qt property set are not watched by watch_widgets()
 
 
 class _TextRelay(QtCore.QObject):
@@ -197,7 +198,7 @@ def watch_widgets(log, root):
     count = 0
     for w in root.findChildren(QtWidgets.QWidget):
         name = w.objectName()
-        if not name or name.startswith("qt_") or w is log["text"]:
+        if not name or name.startswith("qt_") or w is log["text"] or w.property(SKIP_PROPERTY):
             continue
         if isinstance(w, QtWidgets.QAbstractButton):
             def clicked(checked=False, w=w):
@@ -236,8 +237,36 @@ def watch_widgets(log, root):
 
 
 def watch_status_bar(log, status_bar):
-    """Log every non-empty status-bar message (motor moves, scan status, ...)."""
-    status_bar.messageChanged.connect(lambda msg: msg.strip() and log_event(log, "status", msg.strip()))
+    """Log every non-empty status-bar message (motor moves, scan status, ...), unless it repeats the entry
+    just logged (e.g. a screenshot already logged with its path)."""
+    def changed(msg):
+        msg = msg.strip()
+        if msg and not (log["records"] and log["records"][-1].get("status_text") == msg):
+            log_event(log, "status", msg)
+    status_bar.messageChanged.connect(changed)
+
+
+def connect_comment_box(log, line_edit, button=None):
+    """
+    Let the user add a comment to the log (the log itself stays read-only).
+
+    Args:
+        log: state from start_activity_log()
+        line_edit: QLineEdit for the comment; Enter adds it
+        button: optional QPushButton that also adds it
+    """
+    def add():
+        text = line_edit.text().strip()
+        if text:
+            log_event(log, "comment", f"COMMENT: {text}", comment=text)
+            line_edit.clear()
+
+    for w in (line_edit, button):
+        if w is not None:
+            w.setProperty(SKIP_PROPERTY, True)  # the comment itself is the entry; don't also log typing/clicks
+    line_edit.returnPressed.connect(add)
+    if button is not None:
+        button.clicked.connect(add)
 
 
 def _session_info(log):
