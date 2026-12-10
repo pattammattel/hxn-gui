@@ -52,6 +52,7 @@ from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_ma
 from gui_activity_log import (start_activity_log, log_event, log_error, watch_widgets, watch_status_bar,
                               save_activity_log, copy_log_to_clipboard, install_error_capture)
 import utilities
+import screenshots
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
 from roi_planner_tab import add_roi_planner_tab
@@ -3582,6 +3583,13 @@ class Ui(QtWidgets.QMainWindow):
         self.cb_mll_focus_elem.addItems(self.roi_elements)
         self.cb_zp_focus_elem.addItems(self.roi_elements)
         self.pb_close_all_plot.clicked.connect(lambda:self.close_all_plots())
+        # Screenshots of the displays (numbered left to right); buttons for missing displays are disabled
+        self.pb_screenshot_all.clicked.connect(lambda: self.take_display_screenshot(None))
+        n_displays = len(screenshots.list_displays())
+        for n in (1, 2, 3):
+            button = getattr(self, f"pb_screenshot_{n}")
+            button.clicked.connect(lambda _, n=n: self.take_display_screenshot(n))
+            button.setEnabled(n <= n_displays)
         self.pb_plot.clicked.connect(lambda:self.plot_me())
         self.pb_erf_fit.clicked.connect(lambda:self.plot_erf_fit())
         self.pb_plot_line_center.clicked.connect(lambda:self.plot_line_center())
@@ -3627,6 +3635,13 @@ class Ui(QtWidgets.QMainWindow):
 
     def close_all_plots(self):
         plt.close('all')
+
+    @show_error_message_box
+    def take_display_screenshot(self, display):
+        """Save a screenshot of one display (1-3, left to right) or all (None), and copy it to the clipboard."""
+        QApplication.processEvents()  # let the clicked button redraw before the grab
+        path = screenshots.take_screenshot(display, prefix=self.le_screenshot_name.text())
+        self.statusbar.showMessage(f"Screenshot saved (and copied to clipboard): {path}")
 
     def connect_alignment_tools(self):
                 #alignment

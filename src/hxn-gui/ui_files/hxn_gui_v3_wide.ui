@@ -10389,6 +10389,59 @@ Stop All Sample Motion
              </property>
             </widget>
            </item>
+           <item row="4" column="0">
+            <layout class="QGridLayout" name="gb_plotting_screenshot_grid">
+             <item row="0" column="0">
+              <widget class="QLabel" name="label_screenshot_name">
+               <property name="text">
+                <string>Name</string>
+               </property>
+              </widget>
+             </item>
+             <item row="0" column="1" colspan="4">
+              <widget class="QLineEdit" name="le_screenshot_name">
+               <property name="placeholderText">
+                <string>optional prefix, e.g. sample_A</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="0">
+              <widget class="QLabel" name="label_screenshot">
+               <property name="text">
+                <string>Screenshot</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="1">
+              <widget class="QPushButton" name="pb_screenshot_all">
+               <property name="text">
+                <string>All</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="2">
+              <widget class="QPushButton" name="pb_screenshot_1">
+               <property name="text">
+                <string>1</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="3">
+              <widget class="QPushButton" name="pb_screenshot_2">
+               <property name="text">
+                <string>2</string>
+               </property>
+              </widget>
+             </item>
+             <item row="1" column="4">
+              <widget class="QPushButton" name="pb_screenshot_3">
+               <property name="text">
+                <string>3</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
            <item row="2" column="0">
             <layout class="QGridLayout" name="gb_plotting_grid_2">
              <property name="rightMargin">
