@@ -52,7 +52,7 @@ from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_ma
 import attenuator_calc
 from attenuator_plot import make_attenuation_panel
 from gui_activity_log import (start_activity_log, log_event, log_error, watch_widgets, watch_status_bar,
-                              save_activity_log, copy_log_to_clipboard, install_error_capture)
+                              save_activity_log, copy_log_to_clipboard, install_error_capture, connect_comment_box)
 import utilities
 import screenshots
 from scan_progress import ScanProgress
@@ -292,6 +292,7 @@ class Ui(QtWidgets.QMainWindow):
 
         # Log tab: record user actions; saved as .jsonl when the GUI closes (see gui_activity_log.py)
         self.activity_log = start_activity_log(self.pte_log, context_fn=self._activity_log_context)
+        connect_comment_box(self.activity_log, self.le_log_comment, self.pb_add_log_comment)  # before watch_widgets
         n_watched = watch_widgets(self.activity_log, self)
         watch_status_bar(self.activity_log, self.statusbar)
         install_error_capture(self.activity_log)  # uncaught exceptions and warnings, with tracebacks
@@ -3828,7 +3829,11 @@ class Ui(QtWidgets.QMainWindow):
         """Save a screenshot of one display (1-3, left to right) or all (None), and copy it to the clipboard."""
         QApplication.processEvents()  # let the clicked button redraw before the grab
         path = screenshots.take_screenshot(display, prefix=self.le_screenshot_name.text())
-        self.statusbar.showMessage(f"Screenshot saved (and copied to clipboard): {path}")
+        which = "all displays" if display is None else f"display {display}"
+        message = f"Screenshot of {which} saved (and copied to clipboard): {path}"
+        # status_text stops the status-bar watcher logging the same message again
+        log_event(self.activity_log, "screenshot", message, display=display, path=path, status_text=message)
+        self.statusbar.showMessage(message)
 
     def connect_alignment_tools(self):
                 #alignment

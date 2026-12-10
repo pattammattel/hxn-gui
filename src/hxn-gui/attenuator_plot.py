@@ -21,6 +21,7 @@ import attenuator_calc as calc
 ENERGY_RANGE_EV = (5000, 30000)
 ENERGY_STEP_EV = 50
 LOG_FLOOR = 1e-30  # keeps the log axis finite for very thick stacks at low energy
+PLOT_MIN_HEIGHT = 250  # px; below the attenuator group's height, so the plots never make the page taller
 
 
 def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None, allow_popout=True):
@@ -62,6 +63,10 @@ def make_attenuation_panel(banks=calc.FILTER_BANKS, parent=None, allow_popout=Tr
     # 2. plots
     plots = pg.GraphicsLayoutWidget()
     plots.setBackground("w")
+    # Ignored: the plots fill whatever height the tab has instead of asking for more (titles/axes/legends
+    # otherwise raise the minimum height of the whole Data Acquisition page).
+    plots.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Ignored)
+    plots.setMinimumHeight(PLOT_MIN_HEIGHT)
     vbox.addWidget(plots)
     p_trans = plots.addPlot()
     legend = p_trans.addLegend(offset=(-10, 10))  # top right: curves start at the left edge
