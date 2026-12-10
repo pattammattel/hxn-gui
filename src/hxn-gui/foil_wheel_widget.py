@@ -16,7 +16,8 @@ import math
 from qtpy import QtCore, QtGui, QtWidgets
 from qtpy.QtCore import Qt
 
-# slot : (element, description), as labelled on the wheel; used when foil_wheel is not loaded (offline)
+# slot : (element, description), as labelled on the wheel. Only used when foil_wheel is not loaded (offline);
+# otherwise the labels come from foil_wheel.foils and are re-read on Read Position / when the Energy tab opens.
 DEFAULT_FOILS = {
     1: ("open", "open"),
     2: ("Cr", "Cr 2um on Al"),
@@ -25,8 +26,8 @@ DEFAULT_FOILS = {
     5: ("Ni", "Ni 6um"),
     6: ("Pt", "Pt 7.5um"),
     7: ("Au", "Au 5um"),
-    8: ("Cu", "Cu 7.5um (user)"),
-    9: ("Si", "Si 650um (user)"),
+    8: ("user1", "user1"),
+    9: ("user2", "user2"),
 }
 WHEEL_SIZE = 330          # px
 BUTTON_SIZE = 62          # px
@@ -70,16 +71,16 @@ class FoilWheelWidget(QtWidgets.QWidget):
         self.buttons = {}
         r = WHEEL_SIZE / 2 - BUTTON_SIZE / 2 - 8
         for i, (slot, (element, desc)) in enumerate(sorted(self.foils.items())):
-            b = QtWidgets.QPushButton(f"{slot}\n{element}", self)
+            b = QtWidgets.QPushButton(self)
             b.setObjectName(f"pb_foil_{slot}")
             b.setFixedSize(BUTTON_SIZE, BUTTON_SIZE)
-            b.setToolTip(f"<p>Slot {slot}: {desc}. Click to move it into the beam.</p>")
             angle = math.radians(-90 + i * 360 / len(self.foils))  # -90 = bottom; increasing = counterclockwise
             x = WHEEL_SIZE / 2 + r * math.cos(angle) - BUTTON_SIZE / 2
             y = WHEEL_SIZE / 2 - r * math.sin(angle) - BUTTON_SIZE / 2
             b.move(int(x), int(y))
             b.clicked.connect(lambda _, s=slot: self.move_to(s))
             self.buttons[slot] = b
+        self._apply_labels()
 
         # 2. hub in the middle: the foil in the beam
         self.hub = QtWidgets.QLabel(self)
@@ -117,6 +118,20 @@ class FoilWheelWidget(QtWidgets.QWidget):
         if self.position_label is not None and rbv is not None:
             self.position_label.setText(f"Wheel position: {rbv:.3f}")
 
+    def _apply_labels(self):
+        """Button text and tooltip from self.foils (user slots can be relabelled in the startup file)."""
+        for slot, b in self.buttons.items():
+            element, desc = self.foils.get(slot, ("?", "not in foil_wheel.foils"))
+            b.setText(f"{slot}\n{element}")
+            b.setToolTip(f"<p>Slot {slot}: {desc}. Click to move it into the beam.</p>")
+
+    def _reload_labels(self, dev):
+        """Pick up label changes in foil_wheel.foils (same slots; a different slot count needs a GUI restart)."""
+        foils = getattr(dev, "foils", None)
+        if foils and dict(foils) != self.foils and set(foils) == set(self.buttons):
+            self.foils = dict(foils)
+            self._apply_labels()
+
     def _set_busy(self, busy):
         for b in self.buttons.values():
             b.setEnabled(not busy)
@@ -128,6 +143,7 @@ class FoilWheelWidget(QtWidgets.QWidget):
         if dev is None:
             self._show(None, "unknown", "?", "foil_wheel is not defined in this session")
             return
+        self._reload_labels(dev)
         try:
             rbv = dev.motor.position
             slot, element = dev.current()
