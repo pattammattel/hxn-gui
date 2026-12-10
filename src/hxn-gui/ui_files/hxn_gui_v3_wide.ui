@@ -6447,7 +6447,7 @@ Apply All Corrections
        <attribute name="title">
         <string>Data Aquisition</string>
        </attribute>
-       <layout class="QGridLayout" name="scan_tab_grid" rowstretch="0,0,0,0,1">
+       <layout class="QGridLayout" name="scan_tab_grid" rowstretch="1,1,1,1">
         <item row="0" column="0">
          <widget class="QGroupBox" name="gb_flyscan">
           <property name="sizePolicy">
@@ -7623,7 +7623,7 @@ font: 15pt &quot;Modern No. 20&quot;;
             <string>Detector Motion</string>
            </attribute>
            <layout class="QHBoxLayout" name="tab_det_motion_hbox">
-            <item>
+            <item alignment="Qt::AlignTop">
              <widget class="QGroupBox" name="gb_det_in_out">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -7962,7 +7962,7 @@ font: 15pt &quot;Modern No. 20&quot;;
               </layout>
              </widget>
             </item>
-            <item>
+            <item alignment="Qt::AlignTop">
              <widget class="QGroupBox" name="gb_det_abort">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -8041,7 +8041,7 @@ font: 15pt &quot;Modern No. 20&quot;;
               </layout>
              </widget>
             </item>
-            <item>
+            <item alignment="Qt::AlignTop">
              <widget class="QGroupBox" name="gb_diff_stage">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -8625,6 +8625,19 @@ font: 15pt &quot;Modern No. 20&quot;;
               </item>
              </layout>
             </item>
+            <item row="2" column="0" colspan="3">
+             <spacer name="tab_det_controls_vspacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>0</width>
+                <height>0</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
            </layout>
           </widget>
           <widget class="QWidget" name="tab_det_filters">
@@ -8942,14 +8955,14 @@ font: 15pt &quot;Modern No. 20&quot;;
                <item row="0" column="1">
                 <widget class="QListWidget" name="mll_sample_roi_list_widget">
                  <property name="sizePolicy">
-                  <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+                  <sizepolicy hsizetype="MinimumExpanding" vsizetype="Expanding">
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
                 </widget>
                </item>
-               <item row="0" column="2">
+               <item row="0" column="2" alignment="Qt::AlignTop">
                 <widget class="QFrame" name="frame_mll_scan_pos">
                  <property name="sizePolicy">
                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -9049,7 +9062,7 @@ Show Scan Pos
                  </layout>
                 </widget>
                </item>
-               <item row="0" column="0">
+               <item row="0" column="0" alignment="Qt::AlignTop">
                 <layout class="QGridLayout" name="gb_mll_positions_grid_2">
                  <item row="0" column="0">
                   <layout class="QGridLayout" name="gb_mll_positions_grid_3">
@@ -9908,8 +9921,8 @@ Show Scan Pos
               <property name="title">
                <string>Save Positions</string>
               </property>
-              <layout class="QGridLayout" name="gb_zp_positions_grid">
-               <item row="1" column="0">
+              <layout class="QGridLayout" name="gb_zp_positions_grid" rowstretch="0,1">
+               <item row="1" column="0" alignment="Qt::AlignTop">
                 <layout class="QGridLayout" name="gb_zp_positions_grid_2">
                  <item row="0" column="0">
                   <layout class="QHBoxLayout" name="gb_zp_positions_hbox">
@@ -9960,14 +9973,14 @@ Show Scan Pos
                <item row="0" column="1" rowspan="2">
                 <widget class="QListWidget" name="zp_sample_roi_list_widget">
                  <property name="sizePolicy">
-                  <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+                  <sizepolicy hsizetype="MinimumExpanding" vsizetype="Expanding">
                    <horstretch>0</horstretch>
                    <verstretch>0</verstretch>
                   </sizepolicy>
                  </property>
                 </widget>
                </item>
-               <item row="0" column="0">
+               <item row="0" column="0" alignment="Qt::AlignTop">
                 <layout class="QGridLayout" name="gb_zp_positions_grid_3">
                  <item row="2" column="0">
                   <widget class="QPushButton" name="pb_copy_curr_pos_zp">
@@ -10017,7 +10030,7 @@ Show Scan Pos
                  </item>
                 </layout>
                </item>
-               <item row="0" column="2" rowspan="2">
+               <item row="0" column="2" rowspan="2" alignment="Qt::AlignTop">
                 <layout class="QVBoxLayout" name="gb_zp_positions_vbox">
                  <item>
                   <widget class="QLabel" name="label_zp_positions_recover_pos_using_scan_id">
@@ -10726,6 +10739,19 @@ Show Meta Data
                  </property>
                 </widget>
                </item>
+               <item row="7" column="0" colspan="5">
+                <spacer name="gb_zp_navigation_vspacer">
+                 <property name="orientation">
+                  <enum>Qt::Vertical</enum>
+                 </property>
+                 <property name="sizeHint" stdset="0">
+                  <size>
+                   <width>0</width>
+                   <height>0</height>
+                  </size>
+                 </property>
+                </spacer>
+               </item>
               </layout>
              </widget>
             </item>
@@ -11012,19 +11038,6 @@ Show Meta Data
            </widget>
           </item>
          </layout>
-        </item>
-        <item row="4" column="0" colspan="2">
-         <spacer name="scan_tab_bottom_vspacer">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>0</width>
-            <height>0</height>
-           </size>
-          </property>
-         </spacer>
         </item>
        </layout>
       </widget>
