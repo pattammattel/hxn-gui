@@ -82,8 +82,9 @@ def log_event(log, kind, message, where="", **details):
     if log["relay"] is not None:
         prefix = f"[{where}] " if where else ""
         text = f"{now:%H:%M:%S}  {prefix}{message}"
-        if details.get("traceback"):
-            text += "\n" + "\n".join("        " + line for line in details["traceback"].rstrip().splitlines())
+        for block in ("table", "traceback"):  # multi-line details, indented under the entry
+            if details.get(block):
+                text += "\n" + "\n".join("        " + line for line in details[block].rstrip().splitlines())
         log["relay"].line.emit(text)
 
 
@@ -305,8 +306,9 @@ def log_as_text(log):
     for r in log["records"]:
         where = f"[{r['where']}] " if r.get("where") else ""
         lines.append(f"{r['time'].replace('T', ' ')}  {where}{r['message']}")
-        if r.get("traceback"):
-            lines += ["        " + line for line in r["traceback"].rstrip().splitlines()]
+        for block in ("table", "traceback"):
+            if r.get(block):
+                lines += ["        " + line for line in r[block].rstrip().splitlines()]
     return "\n".join(lines)
 
 
