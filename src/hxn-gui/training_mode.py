@@ -7,7 +7,8 @@ quiet period of settle_s, all displays are captured as a JPEG. Every poll_s, cha
 too, so motion done outside the GUI is also in the data. Files are written as they happen (crash-safe).
 
 Session folder: <activity log dir>/training/<YYYY-MM-DD>/session_<HHMMSS>/
-    events.jsonl          one JSON record per line: kind, time, message, ..., "pvs": {...} or "changed": {...}
+    events.jsonl          one JSON record per line: kind, time, message, ..., "pvs": {...} or "changed": {...};
+                          user comments carry "after_screenshot" (the latest screenshot file name)
     screenshots/NNNN_<HHMMSS>.jpg
 
 Example:
@@ -148,7 +149,12 @@ def start_training(activity_log, params):
 
     # 4. every activity-log entry -> training record
     def on_entry(record):
-        state["queue"].put({**record, "time": datetime.datetime.now().isoformat(timespec="milliseconds")})
+        if record.get("training_internal"):
+            return  # our own Log-tab line for a screenshot; already in events.jsonl
+        entry = {**record, "time": datetime.datetime.now().isoformat(timespec="milliseconds")}
+        if record.get("kind") == "comment" and state.get("last_shot"):
+            entry["after_screenshot"] = state["last_shot"]  # links the user's note to what was on screen
+        state["queue"].put(entry)
         if _is_motion(params, record):
             state["pending_motion"] = record.get("message", "")
             QtCore.QMetaObject.invokeMethod(state["timer"], "start", QtCore.Qt.ConnectionType.QueuedConnection)
@@ -175,6 +181,11 @@ def _take_screenshot(state):
     state["queue"].put({"time": datetime.datetime.now().isoformat(timespec="milliseconds"), "kind": "screenshot",
                         "message": f"after: {state.get('pending_motion', '')}", "path": path,
                         "size": [image.width(), image.height()]})
+    state["last_shot"] = name
+    # 1. show it in the Log tab so the user can add a comment about it (not recorded twice)
+    gui_activity_log.log_event(state["log"], "training", f"Training screenshot {name} saved "
+                               f"(after: {state.get('pending_motion', '')}); add a comment below if useful",
+                               path=path, training_internal=True)
 
 
 def stop_training(state):
