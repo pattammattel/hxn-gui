@@ -2263,6 +2263,7 @@ class Ui(QtWidgets.QMainWindow):
 
         #copy scan plan
         self.pb_scan_copy.clicked.connect(self.copyScanPlan)
+        self.pb_copy_scan_info.clicked.connect(self.copy_scan_plan_and_info)
         self.pb_batchscan_copy.clicked.connect(self.copyForBatch)
         self.pb_enable_run.clicked.connect(lambda:self.start.setEnabled(True))
 
@@ -2346,6 +2347,16 @@ class Ui(QtWidgets.QMainWindow):
         self.text_scan_plan.setText('yield from '+self.scan_plan)
         self.text_scan_plan.selectAll()
         self.text_scan_plan.copy()
+
+    def copy_scan_plan_and_info(self):
+        """Copy the scan plan and the scan info (resolution, time) to the clipboard as two lines."""
+        plan = getattr(self, "scan_plan", "") or self.text_scan_plan.text().strip()
+        info = " ".join(self.label_scan_info_calc.text().split())  # the label wraps over two lines
+        if not plan:
+            self.statusbar.showMessage("No scan plan yet: set the scan parameters first")
+            return
+        QApplication.clipboard().setText(f"{plan}\n{info}")
+        self.statusbar.showMessage("Scan plan and scan info copied to the clipboard", 4000)
 
     def copyScanPlan(self):
         self.text_scan_plan.setText('<'+self.scan_plan)

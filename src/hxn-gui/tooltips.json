@@ -306,6 +306,7 @@
     "pb_atten_suggest": "Find the filter combination whose transmission is closest to the target at this energy (closest in log scale; ties go to fewer filters). Shows the best and two alternatives.",
     "le_screenshot_name": "Optional name for screenshot files, e.g. Radiation_survey_step_9. Files are <name>_<display>_<dd-mm-YYYY-HH-MM-SS>.png in /data/users/current_user/screenshots (~/screenshots if not writable).",
     "pb_copy_log": "Copy the whole session log (proposal details, then every event with date and time) to the clipboard, e.g. to paste into a logbook. Includes events no longer shown in the Log tab.",
+    "pb_copy_scan_info": "Copy the scan plan and the scan info (step size, estimated time) to the clipboard as two lines, e.g. for a logbook.",
     "pb_foil_refresh": "Read the wheel motor and show which foil is in the beam (also done whenever the Energy Change tab opens).",
     "pb_foil_stop": "Stop the foil wheel motor, then show where it stopped.",
     "pb_screenshot_1": "Screenshot of display 1 (leftmost). Saved as PNG and copied to the clipboard. Disabled if not connected.",
