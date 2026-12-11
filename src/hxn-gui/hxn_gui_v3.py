@@ -55,6 +55,7 @@ from gui_activity_log import (start_activity_log, log_event, log_error, watch_wi
                               save_activity_log, copy_log_to_clipboard, install_error_capture, connect_comment_box)
 import utilities
 import screenshots
+import scan_autolog
 import training_mode
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
@@ -301,6 +302,12 @@ class Ui(QtWidgets.QMainWindow):
         n_watched = watch_widgets(self.activity_log, self)
         watch_status_bar(self.activity_log, self.statusbar)
         install_error_capture(self.activity_log)  # uncaught exceptions and warnings, with tracebacks
+        # every RunEngine run: scan ID, RE script, parameters -> Log tab + scans_<date>.jsonl (autolog)
+        # beamline snapshot list (MLL motors, IC3, energy, ...) shared with training mode
+        snapshot_pvs = None if OFFLINE_MODE else training_mode.load_training_config(
+            os.path.join(ui_path, "training_mode.json"))["pv_names"]
+        self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"), pv_names=snapshot_pvs)
+        scan_autolog.watch_qserver(self.scan_log, globals().get("RM"))  # QServer submissions + finished items
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))
@@ -4713,6 +4720,9 @@ class Ui(QtWidgets.QMainWindow):
             params.update(motor2=self.motor2, start2=self.mot2_s, end2=self.mot2_e, steps2=self.mot2_steps)
             text += f", {self.motor2} {self.mot2_s} to {self.mot2_e} ({self.mot2_steps} steps)"
         log_event(self.activity_log, "scan", f"{text}, dwell {self.dwell_t} s", plan=plan, params=params)
+        # the scan ID is only known at run start; the scan log attaches this to that run
+        scan_autolog.set_gui_context(self.scan_log, gui_script=getattr(self, "scan_plan", ""),
+                                     scan_info=" ".join(self.label_scan_info_calc.text().split()))
 
     def set_training_mode(self, on):
         """Options > Training Mode: record actions, beamline state and screenshots (see training_mode.py)."""
@@ -4755,6 +4765,8 @@ class Ui(QtWidgets.QMainWindow):
             self.statusbar.showMessage(f"Training mode off: {n_records} records, {n_shots} screenshots in {folder}")
 
     def _save_activity_log(self, reason):
+        scan_autolog.stop_scan_log(getattr(self, "scan_log", None))  # close / exit / restart
+        self.scan_log = None
         if getattr(self, "training_state", None) is not None:
             self.actionTraining_Mode.setChecked(False)  # stop and flush training data on close/restart
         log = getattr(self, "activity_log", None)
