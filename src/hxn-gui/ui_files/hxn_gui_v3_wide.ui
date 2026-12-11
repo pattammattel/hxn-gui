@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1933</width>
-    <height>1252</height>
+    <height>1249</height>
    </rect>
   </property>
   <property name="sizePolicy">
@@ -2257,20 +2257,31 @@ indicator {
           </property>
           <layout class="QHBoxLayout" name="gb_calib_foil_hbox">
            <item>
-            <layout class="QVBoxLayout" name="w_foil_wheel_vbox">
-             <property name="leftMargin">
-              <number>0</number>
+            <widget class="QFrame" name="w_foil_wheel">
+             <property name="minimumSize">
+              <size>
+               <width>20</width>
+               <height>20</height>
+              </size>
              </property>
-             <property name="topMargin">
-              <number>0</number>
+             <property name="frameShape">
+              <enum>QFrame::NoFrame</enum>
              </property>
-             <property name="rightMargin">
-              <number>0</number>
-             </property>
-             <property name="bottomMargin">
-              <number>0</number>
-             </property>
-            </layout>
+             <layout class="QVBoxLayout" name="w_foil_wheel_vbox">
+              <property name="leftMargin">
+               <number>0</number>
+              </property>
+              <property name="topMargin">
+               <number>0</number>
+              </property>
+              <property name="rightMargin">
+               <number>0</number>
+              </property>
+              <property name="bottomMargin">
+               <number>0</number>
+              </property>
+             </layout>
+            </widget>
            </item>
            <item>
             <layout class="QVBoxLayout" name="gb_calib_foil_status_vbox">
@@ -8615,23 +8626,34 @@ font: 15pt &quot;Modern No. 20&quot;;
              </widget>
             </item>
             <item row="0" column="1">
-             <layout class="QVBoxLayout" name="w_atten_plot_vbox">
-              <property name="sizeConstraint">
-               <enum>QLayout::SetDefaultConstraint</enum>
+             <widget class="QFrame" name="w_atten_plot">
+              <property name="minimumSize">
+               <size>
+                <width>20</width>
+                <height>20</height>
+               </size>
               </property>
-              <property name="leftMargin">
-               <number>0</number>
+              <property name="frameShape">
+               <enum>QFrame::NoFrame</enum>
               </property>
-              <property name="topMargin">
-               <number>0</number>
-              </property>
-              <property name="rightMargin">
-               <number>0</number>
-              </property>
-              <property name="bottomMargin">
-               <number>0</number>
-              </property>
-             </layout>
+              <layout class="QVBoxLayout" name="w_atten_plot_vbox">
+               <property name="sizeConstraint">
+                <enum>QLayout::SetDefaultConstraint</enum>
+               </property>
+               <property name="leftMargin">
+                <number>0</number>
+               </property>
+               <property name="topMargin">
+                <number>0</number>
+               </property>
+               <property name="rightMargin">
+                <number>0</number>
+               </property>
+               <property name="bottomMargin">
+                <number>0</number>
+               </property>
+              </layout>
+             </widget>
             </item>
            </layout>
           </widget>
@@ -15005,84 +15027,139 @@ Show Meta Data
         <item>
          <layout class="QHBoxLayout" name="qs_top_hbox">
           <item>
-           <layout class="QVBoxLayout" name="qs_environment_vbox">
-            <property name="leftMargin">
-             <number>0</number>
+           <widget class="QFrame" name="qs_environment">
+            <property name="minimumSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
-            <property name="topMargin">
-             <number>0</number>
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
             </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-           </layout>
+            <layout class="QVBoxLayout" name="qs_environment_vbox">
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
           </item>
           <item>
-           <layout class="QVBoxLayout" name="qs_queue_controls_vbox">
-            <property name="leftMargin">
-             <number>0</number>
+           <widget class="QFrame" name="qs_queue_controls">
+            <property name="minimumSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
-            <property name="topMargin">
-             <number>0</number>
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
             </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-           </layout>
+            <layout class="QVBoxLayout" name="qs_queue_controls_vbox">
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
           </item>
           <item>
-           <layout class="QVBoxLayout" name="qs_execution_vbox">
-            <property name="leftMargin">
-             <number>0</number>
+           <widget class="QFrame" name="qs_execution">
+            <property name="minimumSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
-            <property name="topMargin">
-             <number>0</number>
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
             </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-           </layout>
+            <layout class="QVBoxLayout" name="qs_execution_vbox">
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
           </item>
           <item>
-           <layout class="QVBoxLayout" name="qs_status_vbox">
-            <property name="leftMargin">
-             <number>0</number>
+           <widget class="QFrame" name="qs_status">
+            <property name="minimumSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
-            <property name="topMargin">
-             <number>0</number>
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
             </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-           </layout>
+            <layout class="QVBoxLayout" name="qs_status_vbox">
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
           </item>
           <item>
-           <layout class="QVBoxLayout" name="qs_options_vbox">
-            <property name="leftMargin">
-             <number>0</number>
+           <widget class="QFrame" name="qs_options">
+            <property name="minimumSize">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
             </property>
-            <property name="topMargin">
-             <number>0</number>
+            <property name="frameShape">
+             <enum>QFrame::NoFrame</enum>
             </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>0</number>
-            </property>
-           </layout>
+            <layout class="QVBoxLayout" name="qs_options_vbox">
+             <property name="leftMargin">
+              <number>0</number>
+             </property>
+             <property name="topMargin">
+              <number>0</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
+             </property>
+             <property name="bottomMargin">
+              <number>0</number>
+             </property>
+            </layout>
+           </widget>
           </item>
           <item>
            <spacer name="qs_top_hspacer">
@@ -15671,7 +15748,7 @@ Show Meta Data
      <x>0</x>
      <y>0</y>
      <width>1933</width>
-     <height>33</height>
+     <height>30</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuHelp_2">
