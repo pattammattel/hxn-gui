@@ -8475,6 +8475,22 @@ font: 15pt &quot;Modern No. 20&quot;;
                    </property>
                   </widget>
                  </item>
+                 <item>
+                  <widget class="QLabel" name="lbl_eiger_filter_a_status">
+                   <property name="minimumSize">
+                    <size>
+                     <width>60</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>-</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
                 </layout>
                </item>
                <item row="4" column="0">
@@ -8490,6 +8506,22 @@ font: 15pt &quot;Modern No. 20&quot;;
                   <widget class="QPushButton" name="pb_eiger_filter_c_out">
                    <property name="text">
                     <string>Eiger Filter-C OUT</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="lbl_eiger_filter_c_status">
+                   <property name="minimumSize">
+                    <size>
+                     <width>60</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>-</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
@@ -8564,6 +8596,22 @@ font: 15pt &quot;Modern No. 20&quot;;
                   <widget class="QPushButton" name="pb_eiger_filter_b_out">
                    <property name="text">
                     <string>Eiger Filter-B OUT</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="lbl_eiger_filter_b_status">
+                   <property name="minimumSize">
+                    <size>
+                     <width>60</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>-</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
                    </property>
                   </widget>
                  </item>
