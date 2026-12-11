@@ -9,7 +9,7 @@ too, so motion done outside the GUI is also in the data. Files are written as th
 Session folder: <activity log dir>/training/<YYYY-MM-DD>/session_<HHMMSS>/
     events.jsonl          one JSON record per line: kind, time, message, ..., "pvs": {...} or "changed": {...};
                           user comments carry "after_screenshot" (the latest screenshot file name)
-    screenshots/NNNN_<HHMMSS>.jpg
+    screenshots/NNNN_<HHMMSS>.jpg   (records refer to them by file name: "file" / "after_screenshot")
 
 Example:
     params = load_training_config("training_mode.json")
@@ -179,13 +179,13 @@ def _take_screenshot(state):
         print(f"[TRAINING] screenshot failed: {exc}")
         return
     state["queue"].put({"time": datetime.datetime.now().isoformat(timespec="milliseconds"), "kind": "screenshot",
-                        "message": f"after: {state.get('pending_motion', '')}", "path": path,
+                        "message": f"after: {state.get('pending_motion', '')}", "file": name,
                         "size": [image.width(), image.height()]})
     state["last_shot"] = name
     # 1. show it in the Log tab so the user can add a comment about it (not recorded twice)
     gui_activity_log.log_event(state["log"], "training", f"Training screenshot {name} saved "
                                f"(after: {state.get('pending_motion', '')}); add a comment below if useful",
-                               path=path, training_internal=True)
+                               file=name, training_internal=True)
 
 
 def stop_training(state):
