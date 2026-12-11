@@ -303,6 +303,7 @@ class Ui(QtWidgets.QMainWindow):
         install_error_capture(self.activity_log)  # uncaught exceptions and warnings, with tracebacks
         # every RunEngine run: scan ID, RE script, parameters -> Log tab + scans_<date>.jsonl (autolog)
         self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"))
+        scan_autolog.watch_qserver(self.scan_log, globals().get("RM"))  # QServer submissions + finished items
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))

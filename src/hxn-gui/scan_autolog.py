@@ -8,7 +8,12 @@ For each run:
     start -> Log-tab entry with a table of scan ID, plan, RE script, GUI context, all plan / metadata parameters
     stop  -> Log-tab entry with exit status, events and duration
 Both are also appended at once to LOG_DIR/<YYYY-MM-DD>/scans_<YYYY-MM-DD>.jsonl (one JSON line per start/stop),
-the source for an automatic logbook. Runs from QServer (a separate process) are not seen here.
+the source for an automatic logbook.
+
+QServer plans run in another process, so they are covered separately (watch_qserver): every RM.item_add /
+RM.item_execute from this session (GUI, ROI Planner, startup senders) is logged with the submitted script and the
+QServer status at that moment; a background thread watches the QServer plan history and logs each newly finished
+item (exit status, scan IDs, run UIDs, times, error), marked if it was submitted from here.
 
 Example:
     state = start_scan_log(activity_log, RE)
@@ -19,6 +24,7 @@ import datetime
 import json
 import os
 import re
+import threading
 import time
 
 import gui_activity_log
@@ -28,6 +34,9 @@ TABLE_SKIP_KEYS = {"plan_pattern_args"}  # repeats the plan arguments; kept in t
 OPHYD_REPR = re.compile(r"\w+\(prefix='[^']*', name='([^']+)'[^)]*\)")  # "EpicsMotor(prefix=..., name='dssx', ...)"
 MAX_VALUE_CHARS = 150
 GUI_ACTION_S = 10  # a GUI click this recent before a run is recorded as what started it
+QSERVER_POLL_S = 10  # how often the QServer plan-history ID is checked for finished items
+QSERVER_STATUS_KEYS = ("manager_state", "worker_environment_exists", "re_state", "items_in_queue",
+                       "items_in_history", "running_item_uid", "queue_stop_pending")
 
 
 def describe_value(value):
@@ -142,11 +151,11 @@ def start_scan_log(activity_log, RE, log_dir=None):
     Returns:
         state dict (pass to stop_scan_log), or None if there is no RunEngine
     """
-    if RE is None:
-        print("[SCAN LOG] no RunEngine in this session; scans are not logged")
-        return None
     state = {"RE": RE, "log": activity_log, "log_dir": log_dir or gui_activity_log.LOG_DIR, "runs": {},
-             "re_script": None, "gui_context": None}
+             "re_script": None, "gui_context": None, "RM": None}
+    if RE is None:
+        print("[SCAN LOG] no RunEngine in this session; local RE scans are not logged")
+        return state
 
     def preprocessor(plan):
         # Every RE(...) call: note the call; every run it produces (also multi-run plans) gets it.
@@ -231,11 +240,155 @@ def _on_stop(state, doc):
 
 
 def stop_scan_log(state):
-    """Unsubscribe from the RunEngine and remove the preprocessor."""
-    if state is not None:
+    """Unsubscribe from the RunEngine, remove the preprocessor and stop watching QServer."""
+    if state is None:
+        return
+    _unwatch_qserver(state)
+    if state["RE"] is not None and "token" in state:
         try:
             state["RE"].unsubscribe(state["token"])
             if state["preprocessor"] in state["RE"].preprocessors:
                 state["RE"].preprocessors.remove(state["preprocessor"])
         except Exception as exc:
             print(f"[SCAN LOG] unsubscribe failed: {exc}")
+
+
+# ---- QServer ----
+
+def item_script(item):
+    """
+    Readable call for a QServer item, e.g. 'recover_pos_and_scan("roi1", [...], dwell=0.01)'.
+
+    Args:
+        item: BPlan / BItem, or a dict with name, args, kwargs
+
+    Returns:
+        str
+    """
+    d = item.to_dict() if hasattr(item, "to_dict") else dict(item)
+    args = [repr(a) for a in d.get("args", [])] + [f"{k}={v!r}" for k, v in (d.get("kwargs") or {}).items()]
+    return f"{d.get('name', '?')}({', '.join(args)})"
+
+
+def _qserver_status(RM):
+    try:
+        st = RM.status()
+        return {k: st.get(k) for k in QSERVER_STATUS_KEYS}
+    except Exception as exc:
+        return {"error": f"status not available: {exc}"}
+
+
+def watch_qserver(state, RM, poll_s=QSERVER_POLL_S):
+    """
+    Log QServer submissions from this session and finished QServer items.
+
+    Args:
+        state: from start_scan_log()
+        RM: the session's REManagerAPI (None: nothing to watch)
+        poll_s: seconds between plan-history checks
+    """
+    if state is None or RM is None:
+        print("[SCAN LOG] no RM in this session; QServer plans are not logged")
+        return
+    state.update(RM=RM, submitted={}, stop_event=threading.Event(), wrapped=[])
+
+    # 1. wrap item_add / item_execute on this RM object (call sites unchanged)
+    for method in ("item_add", "item_execute"):
+        original = getattr(RM, method)
+
+        def wrapper(item, *args, _original=original, _method=method, **kwargs):
+            status = _qserver_status(RM)
+            response = _original(item, *args, **kwargs)
+            try:
+                _log_submission(state, _method, item, status, response)
+            except Exception as exc:
+                print(f"[SCAN LOG] QServer submission not logged: {exc}")
+            return response
+        setattr(RM, method, wrapper)
+        state["wrapped"].append(method)
+
+    # 2. history watcher: items already in the history are not logged again
+    try:
+        state["seen"] = {i.get("item_uid") for i in RM.history_get().get("items", [])}
+        state["history_uid"] = RM.status().get("plan_history_uid")
+    except Exception as exc:
+        print(f"[SCAN LOG] QServer history not available yet: {exc}")
+        state["seen"], state["history_uid"] = None, None
+    state["qs_thread"] = threading.Thread(target=_watch_history, args=(state, poll_s), name="qserver_history",
+                                          daemon=True)
+    state["qs_thread"].start()
+    print("[SCAN LOG] logging QServer submissions and finished items")
+
+
+def _log_submission(state, method, item, status, response):
+    d = item.to_dict() if hasattr(item, "to_dict") else dict(item)
+    uid = ((response or {}).get("item") or {}).get("item_uid")
+    mode = "run now" if method == "item_execute" else "queued"
+    ok = (response or {}).get("success", False)
+    script = item_script(item)
+    if uid:
+        state["submitted"][uid] = {"script": script, "time": datetime.datetime.now().isoformat(timespec="seconds")}
+    rows = [("script", script), ("mode", mode), ("item_uid", uid or "-"), ("accepted", ok),
+            ("reply", (response or {}).get("msg") or "-"), ("queue_size_after", (response or {}).get("qsize"))]
+    rows += [(f"qserver.{k}", v) for k, v in status.items()]
+    gui_activity_log.log_event(state["log"], "qserver_submit", f"QSERVER {mode}: {d.get('name', '?')}",
+                               table=format_table(rows), script=script, item_uid=uid, accepted=ok)
+    _append(state, {"event": "qserver_submit", "time": datetime.datetime.now().isoformat(timespec="seconds"),
+                    "mode": mode, "item_uid": uid, "accepted": ok, "script": script, "item": d,
+                    "reply": response, "qserver_status": status})
+
+
+def _watch_history(state, poll_s):
+    RM = state["RM"]
+    while not state["stop_event"].wait(poll_s):
+        try:
+            history_uid = RM.status().get("plan_history_uid")
+            if history_uid == state["history_uid"]:
+                continue
+            items = RM.history_get().get("items", [])
+            state["history_uid"] = history_uid
+            if state["seen"] is None:  # QServer was down at start: take this history as the baseline
+                state["seen"] = {i.get("item_uid") for i in items}
+                continue
+            for item in items:
+                if item.get("item_uid") not in state["seen"]:
+                    state["seen"].add(item.get("item_uid"))
+                    _log_finished(state, item)
+        except Exception as exc:
+            print(f"[SCAN LOG] QServer history check failed: {exc}")
+
+
+def _log_finished(state, item):
+    result = item.get("result") or {}
+    uid = item.get("item_uid")
+    ours = state["submitted"].pop(uid, None)
+    t0, t1 = result.get("time_start"), result.get("time_stop")
+    fmt = lambda t: datetime.datetime.fromtimestamp(t).isoformat(timespec="seconds") if t else "-"
+    status = result.get("exit_status", "?")
+    rows = [("script", item_script(item)), ("item_uid", uid), ("exit_status", status),
+            ("scan_ids", result.get("scan_ids") or "-"), ("start", fmt(t0)), ("stop", fmt(t1)),
+            ("duration", f"{(t1 - t0) / 60:.2f} min" if t0 and t1 else "-"),
+            ("submitted_from_this_gui", f"yes, at {ours['time']}" if ours else "no"),
+            ("message", result.get("msg") or "-")]
+    traceback_text = result.get("traceback") or ""
+    gui_activity_log.log_event(state["log"], "qserver_done",
+                               f"QSERVER {status}: {item.get('name', '?')} (scans {result.get('scan_ids') or '-'})",
+                               table=format_table(rows), item_uid=uid, exit_status=status,
+                               scan_ids=result.get("scan_ids"), traceback=traceback_text)
+    _append(state, {"event": "qserver_done", "time": fmt(t1), "item_uid": uid, "script": item_script(item),
+                    "exit_status": status, "scan_ids": result.get("scan_ids"), "run_uids": result.get("run_uids"),
+                    "time_start": fmt(t0), "time_stop": fmt(t1), "msg": result.get("msg"),
+                    "traceback": traceback_text, "submitted_from_this_gui": bool(ours), "item": item})
+
+
+def _unwatch_qserver(state):
+    RM = state.get("RM")
+    if RM is None:
+        return
+    state["stop_event"].set()
+    for method in state.get("wrapped", []):
+        try:
+            delattr(RM, method)  # the instance attribute hides the class method; removing it restores it
+        except AttributeError:
+            pass
+    state["RM"] = None
