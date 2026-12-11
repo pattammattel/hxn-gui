@@ -56,7 +56,8 @@ def start_activity_log(text_widget=None, context_fn=None):
         relay = _TextRelay(text_widget)  # created on the GUI thread, so emits from other threads are queued
         relay.line.connect(text_widget.appendPlainText)
     log = {"records": [], "start": datetime.datetime.now(), "text": text_widget, "relay": relay,
-           "context_fn": context_fn, "values": {}, "path": None, "saved_count": 0}
+           "context_fn": context_fn, "values": {}, "path": None, "saved_count": 0,
+           "listeners": []}  # callables(record) called for every new entry, e.g. training mode
     atexit.register(save_activity_log, log)  # also covers the bsui session exiting without closing the window
     log_event(log, "session", "GUI started")
     return log
@@ -79,6 +80,11 @@ def log_event(log, kind, message, where="", **details):
         record["where"] = where
     record.update(details)
     log["records"].append(record)
+    for listener in list(log.get("listeners", [])):
+        try:
+            listener(record)
+        except Exception as exc:  # a listener must never break logging
+            print(f"[LOG] listener failed: {exc}")
     if log["relay"] is not None:
         prefix = f"[{where}] " if where else ""
         text = f"{now:%H:%M:%S}  {prefix}{message}"
