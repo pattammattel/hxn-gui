@@ -7299,7 +7299,7 @@ font: 15pt &quot;Modern No. 20&quot;;
            <enum>QTabWidget::Rounded</enum>
           </property>
           <property name="currentIndex">
-           <number>2</number>
+           <number>0</number>
           </property>
           <property name="elideMode">
            <enum>Qt::ElideRight</enum>
@@ -15684,7 +15684,7 @@ Show Meta Data
      <x>0</x>
      <y>0</y>
      <width>1933</width>
-     <height>30</height>
+     <height>33</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuHelp_2">
