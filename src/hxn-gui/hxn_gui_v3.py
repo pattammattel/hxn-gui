@@ -987,6 +987,28 @@ class Ui(QtWidgets.QMainWindow):
         self._jw(kind, "pb_stop_{}").clicked.connect(lambda: self.stop_json_scan(kind))
         self._jw(kind, "pb_apply_{}").clicked.connect(lambda: self.apply_json_scan_changes(kind))
 
+    def _placeholder_layout(self, name):
+        """
+        Layout to put a code-built widget in: the placeholder widget's layout, or the bare layout '<name>_vbox'
+        (Designer turns placeholder widgets into bare layouts when a layout is broken and re-applied).
+
+        Args:
+            name: placeholder widget name in the .ui, e.g. "w_foil_wheel"
+
+        Returns:
+            QLayout
+
+        Raises:
+            AttributeError if neither the widget nor '<name>_vbox' is in the .ui
+        """
+        holder = self.findChild(QtWidgets.QWidget, name)
+        if holder is not None and holder.layout() is not None:
+            return holder.layout()
+        layout = self.findChild(QtWidgets.QLayout, f"{name}_vbox")
+        if layout is None:
+            raise AttributeError(f"the .ui has neither a '{name}' widget nor a '{name}_vbox' layout")
+        return layout
+
     def _set_help(self, widget, text):
         # Rich text so Qt word-wraps long tooltips; the accessible description serves screen readers.
         widget.setToolTip(f"<p>{html.escape(text)}</p>")
@@ -2922,7 +2944,7 @@ class Ui(QtWidgets.QMainWindow):
         # Calibration foil wheel: one button per slot; moves foil_wheel.motor without RE and without waiting
         self.foil_wheel_widget = FoilWheelWidget(lambda: globals().get("foil_wheel"),
                                                  self.lbl_foil_status, self.lbl_foil_position)
-        self.w_foil_wheel.layout().addWidget(self.foil_wheel_widget)
+        self._placeholder_layout("w_foil_wheel").addWidget(self.foil_wheel_widget)
         self.foil_wheel_widget.message.connect(self.statusbar.showMessage)
         self.pb_foil_refresh.clicked.connect(self.foil_wheel_widget.refresh)
         self.pb_foil_stop.clicked.connect(self.foil_wheel_widget.stop)
@@ -3321,7 +3343,7 @@ class Ui(QtWidgets.QMainWindow):
         # Transmission calculator: estimate, suggest filters for a target; plots right of the group update by themselves
         self._atten_suggestion = None
         self.atten_plot = make_attenuation_panel()
-        self.w_atten_plot.layout().addWidget(self.atten_plot)
+        self._placeholder_layout("w_atten_plot").addWidget(self.atten_plot)
         self.db_atten_energy.valueChanged.connect(self._atten_energy_changed)
         self.le_atten_target.returnPressed.connect(self.suggest_attenuators)
         self.pb_atten_suggest.clicked.connect(self.suggest_attenuators)
