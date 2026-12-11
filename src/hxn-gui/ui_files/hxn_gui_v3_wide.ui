@@ -7308,8 +7308,8 @@ font: 15pt &quot;Modern No. 20&quot;;
            <attribute name="title">
             <string>Detector Motion</string>
            </attribute>
-           <layout class="QHBoxLayout" name="tab_det_motion_hbox">
-            <item alignment="Qt::AlignTop">
+           <layout class="QGridLayout" name="gridLayout_3">
+            <item row="0" column="0">
              <widget class="QGroupBox" name="gb_det_in_out">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -7648,7 +7648,7 @@ font: 15pt &quot;Modern No. 20&quot;;
               </layout>
              </widget>
             </item>
-            <item alignment="Qt::AlignTop">
+            <item row="0" column="1">
              <widget class="QGroupBox" name="gb_det_abort">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
@@ -7727,7 +7727,7 @@ font: 15pt &quot;Modern No. 20&quot;;
               </layout>
              </widget>
             </item>
-            <item alignment="Qt::AlignTop">
+            <item row="0" column="2">
              <widget class="QGroupBox" name="gb_diff_stage">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -8043,7 +8043,47 @@ font: 15pt &quot;Modern No. 20&quot;;
             <string>Detector Controls</string>
            </attribute>
            <layout class="QGridLayout" name="tab_det_controls_grid">
-            <item row="0" column="1">
+            <item row="0" column="0">
+             <layout class="QVBoxLayout" name="tab_det_controls_vbox">
+              <item>
+               <widget class="QLabel" name="label_det_controls_update_detector_position">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+                <property name="text">
+                 <string>Update Detector Position</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cb_det_names_for_pos">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pb_update_dets_pos">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+                <property name="text">
+                 <string>Update Position</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item row="0" column="2">
              <widget class="QGroupBox" name="gb_flatfield">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -8133,7 +8173,7 @@ font: 15pt &quot;Modern No. 20&quot;;
               </layout>
              </widget>
             </item>
-            <item row="0" column="2" rowspan="2">
+            <item row="0" column="1">
              <widget class="QGroupBox" name="gb_det_misc">
               <property name="sizePolicy">
                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -8318,59 +8358,6 @@ font: 15pt &quot;Modern No. 20&quot;;
                </item>
               </layout>
              </widget>
-            </item>
-            <item row="0" column="0">
-             <layout class="QVBoxLayout" name="tab_det_controls_vbox">
-              <item>
-               <widget class="QLabel" name="label_det_controls_update_detector_position">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-                <property name="text">
-                 <string>Update Detector Position</string>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QComboBox" name="cb_det_names_for_pos">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QPushButton" name="pb_update_dets_pos">
-                <property name="sizePolicy">
-                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                  <horstretch>0</horstretch>
-                  <verstretch>0</verstretch>
-                 </sizepolicy>
-                </property>
-                <property name="text">
-                 <string>Update Position</string>
-                </property>
-               </widget>
-              </item>
-             </layout>
-            </item>
-            <item row="2" column="0" colspan="3">
-             <spacer name="tab_det_controls_vspacer">
-              <property name="orientation">
-               <enum>Qt::Vertical</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>0</width>
-                <height>0</height>
-               </size>
-              </property>
-             </spacer>
             </item>
            </layout>
           </widget>
@@ -8630,7 +8617,7 @@ font: 15pt &quot;Modern No. 20&quot;;
             <item row="0" column="1">
              <layout class="QVBoxLayout" name="w_atten_plot_vbox">
               <property name="sizeConstraint">
-               <enum>QLayout::SetFixedSize</enum>
+               <enum>QLayout::SetDefaultConstraint</enum>
               </property>
               <property name="leftMargin">
                <number>0</number>
@@ -8653,7 +8640,7 @@ font: 15pt &quot;Modern No. 20&quot;;
         <item row="2" column="0" rowspan="2">
          <widget class="QTabWidget" name="tabs_microscope_module">
           <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
             <horstretch>0</horstretch>
             <verstretch>0</verstretch>
            </sizepolicy>
@@ -10497,7 +10484,7 @@ Show Meta Data
         <item row="2" column="1">
          <widget class="QGroupBox" name="gb_plotting">
           <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
             <horstretch>0</horstretch>
             <verstretch>0</verstretch>
            </sizepolicy>
