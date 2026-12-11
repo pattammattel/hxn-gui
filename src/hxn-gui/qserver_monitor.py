@@ -62,6 +62,7 @@ class StatusPoller(QThread):
 COMPACT_BUTTONS = "QPushButton { padding: 2px 4px; font-weight: normal; min-height: 22px; }"
 CONTROL_PANELS = ("qs_environment", "qs_queue_controls", "qs_execution", "qs_options")
 CONTROL_BUTTONS = COMPACT_BUTTONS.replace("}", "min-width: 56px; }")
+TOP_ROW_PANELS = ("qs_environment", "qs_queue_controls", "qs_execution", "qs_status", "qs_options")
 PANELS = ("qs_environment", "qs_queue_controls", "qs_execution", "qs_status", "qs_options",
           "qs_plan_editor", "qs_plan_queue", "qs_running_plan", "qs_history", "qs_console")
 
@@ -87,12 +88,18 @@ class QServerMonitor(QtCore.QObject):
             "qs_options": self._build_extras(), "qs_plan_editor": editor, "qs_plan_queue": queue,
             "qs_running_plan": QtReRunningPlan(m), "qs_history": QtRePlanHistory(m), "qs_console": self.console,
         }
+        self.cb_destroy_shown = False
         for name, panel in panels.items():
-            holder = gui.findChild(QtWidgets.QWidget, name)
-            if holder is None or holder.layout() is None:
-                print(f"[QSERVER] no '{name}' placeholder with a layout in the .ui; panel not shown")
+            layout = self._placeholder_layout(gui, name)
+            if layout is None:
+                print(f"[QSERVER] no '{name}' placeholder (widget or '{name}_vbox' layout) in the .ui; panel not shown")
+                panel.deleteLater()
                 continue
-            holder.layout().addWidget(panel)
+            layout.addWidget(panel)
+            if name in TOP_ROW_PANELS:  # keep the control row compact; the plan/queue panes below get the height
+                panel.setSizePolicy(panel.sizePolicy().horizontalPolicy(), QtWidgets.QSizePolicy.Policy.Maximum)
+            if name == "qs_options":
+                self.cb_destroy_shown = True
             panel.setStyleSheet(CONTROL_BUTTONS if name in CONTROL_PANELS else COMPACT_BUTTONS)
         tab = gui.findChild(QtWidgets.QWidget, "tab_qserver_console")
         if tab is not None:
@@ -133,7 +140,18 @@ class QServerMonitor(QtCore.QObject):
         QtWidgets.QVBoxLayout(panel).addWidget(box)
         return panel
 
+    @staticmethod
+    def _placeholder_layout(gui, name):
+        """Layout to put a panel in: the placeholder widget's layout, or a bare layout '<name>_vbox'
+        (Designer turns placeholder widgets into bare layouts when a layout is broken and re-applied)."""
+        holder = gui.findChild(QtWidgets.QWidget, name)
+        if holder is not None and holder.layout() is not None:
+            return holder.layout()
+        return gui.findChild(QtWidgets.QLayout, f"{name}_vbox")
+
     def _update_destroy_state(self):
+        if not self.cb_destroy_shown:
+            return  # Options panel not in the .ui: its checkbox was never shown and is gone
         with QtCore.QSignalBlocker(self.cb_destroy):
             self.cb_destroy.setChecked(bool(self.model.env_destroy_activated))
 
