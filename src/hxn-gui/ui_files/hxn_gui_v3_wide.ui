@@ -15790,6 +15790,8 @@ Show Meta Data
     <property name="title">
      <string>Options</string>
     </property>
+    <addaction name="actionTraining_Mode"/>
+    <addaction name="separator"/>
     <addaction name="actionRestart"/>
     <addaction name="actionExit"/>
    </widget>
@@ -15798,6 +15800,20 @@ Show Meta Data
    <addaction name="actionCopy_GUI_Screenshot"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionTraining_Mode">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Training Mode (record actions)</string>
+   </property>
+   <property name="toolTip">
+    <string>Record GUI actions, MLL motor positions, beamline readings and screenshots after each motor move, to improve the local alignment workflow.</string>
+   </property>
+  </action>
   <action name="actionCopy_GUI_Screenshot">
    <property name="text">
     <string>Copy GUI to Clipboard</string>
