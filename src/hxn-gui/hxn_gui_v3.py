@@ -4287,10 +4287,11 @@ class Ui(QtWidgets.QMainWindow):
         QtTest.QTest.qWait(500)
         if choice == QMessageBox.Yes:
             #RE(bps.mov(mtr, value))
+            start = mtr.position
             mtr.move(value)
-
-            QMessageBox.info(self, f"{mtr.name} Motion",
-                                f"{mtr.name} moved to {value}; current position = {mtr.position :.2f}",)
+            message = f"{mtr.name} moved by {mtr.position - start:+.4g} to {mtr.position:.4f} (absolute move to {value})"
+            self.statusbar.showMessage(message)
+            QMessageBox.information(self, f"{mtr.name} Motion", message)
 
         else:
             pass
@@ -4529,15 +4530,27 @@ class Ui(QtWidgets.QMainWindow):
     def move_stage_to_roi(self,list_widget):
         roi_num = list_widget.currentRow()
         roi_positions = list_widget.item(roi_num).data(QtCore.Qt.UserRole)
+        def position(key):
+            try:
+                return float(eval(key).position)
+            except Exception:
+                return None
+
         for key, value in roi_positions.items():
+            start = position(key)
             if not key == "zp.zpz1":
                 RE(bps.mov(eval(key), value))
 
             elif key == "zp.zpz1":
                 RE(mov_zpz1(value))
 
-            print(f"{key} moved to {value :.3f}")
-            self.statusbar.showMessage(f'Sample moved')
+            end = position(key)
+            if start is not None and end is not None:
+                message = f"{key} moved by {end - start:+.4g} to {end:.4f} (saved position {value:.4f})"
+            else:
+                message = f"{key} moved to saved position {value:.4f}"
+            print(message)
+            self.statusbar.showMessage(message)  # one message per axis, so each is logged
 
 
     def clear_list_widget_items(self,list_widget):
