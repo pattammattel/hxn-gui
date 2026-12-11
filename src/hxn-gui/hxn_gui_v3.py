@@ -303,7 +303,10 @@ class Ui(QtWidgets.QMainWindow):
         watch_status_bar(self.activity_log, self.statusbar)
         install_error_capture(self.activity_log)  # uncaught exceptions and warnings, with tracebacks
         # every RunEngine run: scan ID, RE script, parameters -> Log tab + scans_<date>.jsonl (autolog)
-        self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"))
+        # beamline snapshot list (MLL motors, IC3, energy, ...) shared with training mode
+        snapshot_pvs = None if OFFLINE_MODE else training_mode.load_training_config(
+            os.path.join(ui_path, "training_mode.json"))["pv_names"]
+        self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"), pv_names=snapshot_pvs)
         scan_autolog.watch_qserver(self.scan_log, globals().get("RM"))  # QServer submissions + finished items
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))

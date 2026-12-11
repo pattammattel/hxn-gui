@@ -10,6 +10,10 @@ For each run:
 Both are also appended at once to LOG_DIR/<YYYY-MM-DD>/scans_<YYYY-MM-DD>.jsonl (one JSON line per start/stop),
 the source for an automatic logbook.
 
+With pv_names (the list in training_mode.json: MLL motors, IC3, energy, slits, filters, ...) each entry also has a
+beamline snapshot: before the run (taken at the RE call) and after it, at QServer submission, and when a finished
+QServer item is seen. The Log tab shows it compactly; the scans file keeps every value.
+
 QServer plans run in another process, so they are covered separately (watch_qserver): every RM.item_add /
 RM.item_execute from this session (GUI, ROI Planner, startup senders) is logged with the submitted script and the
 QServer status at that moment; a background thread watches the QServer plan history and logs each newly finished
@@ -28,6 +32,7 @@ import threading
 import time
 
 import gui_activity_log
+import training_mode
 
 SKIP_KEYS = {"uid", "time", "scan_id", "plan_name", "plan_args", "hints", "versions"}  # shown separately / noise
 TABLE_SKIP_KEYS = {"plan_pattern_args"}  # repeats the plan arguments; kept in the scans file only
@@ -35,6 +40,7 @@ OPHYD_REPR = re.compile(r"\w+\(prefix='[^']*', name='([^']+)'[^)]*\)")  # "Epics
 MAX_VALUE_CHARS = 150
 GUI_ACTION_S = 10  # a GUI click this recent before a run is recorded as what started it
 QSERVER_POLL_S = 10  # how often the QServer plan-history ID is checked for finished items
+SNAPSHOT_TIMEOUT_S = 0.5  # PV read limit; disconnected PVs are recorded as null
 QSERVER_STATUS_KEYS = ("manager_state", "worker_environment_exists", "re_state", "items_in_queue",
                        "items_in_history", "running_item_uid", "queue_stop_pending")
 
@@ -99,6 +105,50 @@ def format_table(rows):
     return "\n".join(f"{str(k):<{width}} : {_short(v)}" for k, v in rows)
 
 
+def take_snapshot(state):
+    """
+    Read the beamline PVs (training_mode.json list).
+
+    Args:
+        state: from start_scan_log()
+
+    Returns:
+        {name: value}, or None if no PV list was given
+    """
+    if not state.get("pv_names"):
+        return None
+    return training_mode.read_pvs(state["pv_names"], timeout=SNAPSHOT_TIMEOUT_S)
+
+
+def format_snapshot(title, values, width=110):
+    """
+    Compact multi-line text for the Log tab: 'title :' then 'name=value' pairs wrapped at width.
+
+    Args:
+        title: e.g. "beamline before"
+        values: {name: value} or None
+
+    Returns:
+        str ('' if values is None)
+    """
+    if not values:
+        return ""
+    pairs = [f"{k}={v:.5g}" if isinstance(v, float) else f"{k}={v}" for k, v in values.items()]
+    lines, line = [], ""
+    for pair in pairs:
+        if line and len(line) + len(pair) + 2 > width:
+            lines.append(line)
+            line = ""
+        line = f"{line}, {pair}" if line else pair
+    lines.append(line)
+    return f"{title} :\n" + "\n".join("  " + l for l in lines)
+
+
+def _table(rows, *snapshots):
+    """format_table(rows) followed by the non-empty snapshot blocks."""
+    return "\n".join([format_table(rows)] + [b for b in snapshots if b])
+
+
 def start_rows(doc):
     """
     Table rows for a start document: scan ID, plan, start time, each plan argument, then the other metadata.
@@ -139,7 +189,7 @@ def _append(state, record):
         print(f"[SCAN LOG] cannot write {path}: {exc}")
 
 
-def start_scan_log(activity_log, RE, log_dir=None):
+def start_scan_log(activity_log, RE, log_dir=None, pv_names=None):
     """
     Subscribe to the RunEngine and log every run.
 
@@ -147,12 +197,13 @@ def start_scan_log(activity_log, RE, log_dir=None):
         activity_log: state from gui_activity_log.start_activity_log()
         RE: the bluesky RunEngine of this session (None: nothing to subscribe to)
         log_dir: top folder for scans_<date>.jsonl (default gui_activity_log.LOG_DIR)
+        pv_names: {name: pv} for the beamline snapshots (None: no snapshots)
 
     Returns:
         state dict (pass to stop_scan_log), or None if there is no RunEngine
     """
     state = {"RE": RE, "log": activity_log, "log_dir": log_dir or gui_activity_log.LOG_DIR, "runs": {},
-             "re_script": None, "gui_context": None, "RM": None}
+             "re_script": None, "gui_context": None, "RM": None, "pv_names": pv_names, "before": None}
     if RE is None:
         print("[SCAN LOG] no RunEngine in this session; local RE scans are not logged")
         return state
@@ -164,6 +215,11 @@ def start_scan_log(activity_log, RE, log_dir=None):
         except Exception as exc:
             state["re_script"] = None
             print(f"[SCAN LOG] cannot describe the plan: {exc}")
+        try:
+            state["before"] = take_snapshot(state)  # state before the plan moves anything
+        except Exception as exc:
+            state["before"] = None
+            print(f"[SCAN LOG] beamline snapshot failed: {exc}")
         return plan
     state["preprocessor"] = preprocessor
     RE.preprocessors.insert(0, preprocessor)  # first, so it sees the plan as the caller passed it
@@ -172,8 +228,8 @@ def start_scan_log(activity_log, RE, log_dir=None):
         try:
             if name == "start":
                 _on_start(state, doc)
-            elif name == "stop":
-                _on_stop(state, doc)
+            elif name == "stop":  # off the RunEngine thread: the after-snapshot reads PVs
+                threading.Thread(target=_on_stop, args=(state, dict(doc)), daemon=True).start()
         except Exception as exc:  # never disturb the scan
             print(f"[SCAN LOG] {name} document not logged: {exc}")
 
@@ -217,14 +273,21 @@ def _on_start(state, doc):
     # 3. Log tab table + scans file
     rows = start_rows(doc)
     rows = rows[:4] + list(context.items()) + rows[4:]
-    gui_activity_log.log_event(state["log"], "scan_start", f"SCAN {sid} started: {plan}", table=format_table(rows),
+    before = state["before"]
+    gui_activity_log.log_event(state["log"], "scan_start", f"SCAN {sid} started: {plan}",
+                               table=_table(rows, format_snapshot("beamline before", before)),
                                scan_id=sid, plan=plan, uid=doc.get("uid"), **context)
     _append(state, {"event": "start", "scan_id": sid, "plan": plan, "uid": doc.get("uid"),
                     "time": rows[2][1], **context, "plan_args": doc.get("plan_args"),
-                    "metadata": {k: v for k, v in doc.items() if k not in SKIP_KEYS}})
+                    "metadata": {k: v for k, v in doc.items() if k not in SKIP_KEYS}, "beamline_before": before})
 
 
 def _on_stop(state, doc):
+    try:
+        after = take_snapshot(state)
+    except Exception as exc:
+        after = None
+        print(f"[SCAN LOG] beamline snapshot failed: {exc}")
     run = state["runs"].pop(doc.get("run_start"), {"scan_id": "?", "plan": "?", "t0": doc.get("time", time.time())})
     duration_s = doc.get("time", time.time()) - run["t0"]
     events = sum((doc.get("num_events") or {}).values())
@@ -232,11 +295,12 @@ def _on_stop(state, doc):
             ("reason", doc.get("reason") or "-"), ("events", events), ("duration", f"{duration_s / 60:.2f} min")]
     status = doc.get("exit_status", "?")
     gui_activity_log.log_event(state["log"], "scan_stop", f"SCAN {run['scan_id']} {status}: {run['plan']}",
-                               table=format_table(rows), scan_id=run["scan_id"], exit_status=status)
+                               table=_table(rows, format_snapshot("beamline after", after)),
+                               scan_id=run["scan_id"], exit_status=status)
     _append(state, {"event": "stop", "scan_id": run["scan_id"], "plan": run["plan"], "uid": doc.get("run_start"),
                     "time": datetime.datetime.fromtimestamp(doc.get("time", time.time())).isoformat(timespec="seconds"),
                     "exit_status": status, "reason": doc.get("reason"), "num_events": doc.get("num_events"),
-                    "duration_s": round(duration_s, 1)})
+                    "duration_s": round(duration_s, 1), "beamline_after": after})
 
 
 def stop_scan_log(state):
@@ -298,9 +362,14 @@ def watch_qserver(state, RM, poll_s=QSERVER_POLL_S):
 
         def wrapper(item, *args, _original=original, _method=method, **kwargs):
             status = _qserver_status(RM)
+            try:
+                before = take_snapshot(state)
+            except Exception as exc:
+                before = None
+                print(f"[SCAN LOG] beamline snapshot failed: {exc}")
             response = _original(item, *args, **kwargs)
             try:
-                _log_submission(state, _method, item, status, response)
+                _log_submission(state, _method, item, status, response, before)
             except Exception as exc:
                 print(f"[SCAN LOG] QServer submission not logged: {exc}")
             return response
@@ -320,7 +389,7 @@ def watch_qserver(state, RM, poll_s=QSERVER_POLL_S):
     print("[SCAN LOG] logging QServer submissions and finished items")
 
 
-def _log_submission(state, method, item, status, response):
+def _log_submission(state, method, item, status, response, before=None):
     d = item.to_dict() if hasattr(item, "to_dict") else dict(item)
     uid = ((response or {}).get("item") or {}).get("item_uid")
     mode = "run now" if method == "item_execute" else "queued"
@@ -332,10 +401,11 @@ def _log_submission(state, method, item, status, response):
             ("reply", (response or {}).get("msg") or "-"), ("queue_size_after", (response or {}).get("qsize"))]
     rows += [(f"qserver.{k}", v) for k, v in status.items()]
     gui_activity_log.log_event(state["log"], "qserver_submit", f"QSERVER {mode}: {d.get('name', '?')}",
-                               table=format_table(rows), script=script, item_uid=uid, accepted=ok)
+                               table=_table(rows, format_snapshot("beamline at submission", before)),
+                               script=script, item_uid=uid, accepted=ok)
     _append(state, {"event": "qserver_submit", "time": datetime.datetime.now().isoformat(timespec="seconds"),
                     "mode": mode, "item_uid": uid, "accepted": ok, "script": script, "item": d,
-                    "reply": response, "qserver_status": status})
+                    "reply": response, "qserver_status": status, "beamline_at_submission": before})
 
 
 def _watch_history(state, poll_s):
@@ -359,6 +429,11 @@ def _watch_history(state, poll_s):
 
 
 def _log_finished(state, item):
+    try:
+        seen = take_snapshot(state)
+    except Exception as exc:
+        seen = None
+        print(f"[SCAN LOG] beamline snapshot failed: {exc}")
     result = item.get("result") or {}
     uid = item.get("item_uid")
     ours = state["submitted"].pop(uid, None)
@@ -373,12 +448,14 @@ def _log_finished(state, item):
     traceback_text = result.get("traceback") or ""
     gui_activity_log.log_event(state["log"], "qserver_done",
                                f"QSERVER {status}: {item.get('name', '?')} (scans {result.get('scan_ids') or '-'})",
-                               table=format_table(rows), item_uid=uid, exit_status=status,
+                               table=_table(rows, format_snapshot("beamline when finish seen", seen)),
+                               item_uid=uid, exit_status=status,
                                scan_ids=result.get("scan_ids"), traceback=traceback_text)
     _append(state, {"event": "qserver_done", "time": fmt(t1), "item_uid": uid, "script": item_script(item),
                     "exit_status": status, "scan_ids": result.get("scan_ids"), "run_uids": result.get("run_uids"),
                     "time_start": fmt(t0), "time_stop": fmt(t1), "msg": result.get("msg"),
-                    "traceback": traceback_text, "submitted_from_this_gui": bool(ours), "item": item})
+                    "traceback": traceback_text, "submitted_from_this_gui": bool(ours), "item": item,
+                    "beamline_when_finish_seen": seen})
 
 
 def _unwatch_qserver(state):
