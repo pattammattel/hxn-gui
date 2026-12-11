@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1917</width>
+    <width>1920</width>
     <height>1252</height>
    </rect>
   </property>
@@ -2387,10 +2387,80 @@ indicator {
               <property name="title">
                <string>SSA2 (mm)</string>
               </property>
-              <layout class="QGridLayout" name="gb_ssa2_grid">
-               <item row="1" column="0">
-                <layout class="QGridLayout" name="gb_ssa2_grid_2">
-                 <item row="2" column="0">
+              <layout class="QVBoxLayout" name="gb_ssa2_vbox">
+               <item>
+                <layout class="QHBoxLayout" name="gb_ssa2_presets_hbox">
+                 <item>
+                  <widget class="QLabel" name="label_ssa2_preset_positions">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>
+Preset Positions</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_SSA2_Open">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Fully Open   </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_SSA2_HClose">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>0.1x2.1 </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_SSA2_VClose">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>2.1x.1 </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_SSA2_Close">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string> 0.05x0.03    </string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <layout class="QGridLayout" name="gb_ssa2_grid" columnstretch="0,1,1,0,1,0">
+                 <item row="0" column="1">
                   <widget class="QLabel" name="label_ssa2_set">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2399,11 +2469,11 @@ indicator {
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>          SET</string>
+                    <string>Set</string>
                    </property>
                   </widget>
                  </item>
-                 <item row="3" column="0">
+                 <item row="0" column="2">
                   <widget class="QLabel" name="label_ssa2_rbv">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2412,28 +2482,11 @@ indicator {
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>          RBV</string>
+                    <string>Readback</string>
                    </property>
                   </widget>
                  </item>
                  <item row="1" column="0">
-                  <widget class="QLabel" name="label_ssa2_blank">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="text">
-                    <string/>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-               <item row="1" column="1">
-                <layout class="QGridLayout" name="gb_ssa2_grid_3">
-                 <item row="0" column="0">
                   <widget class="QLabel" name="label_ssa2_hgap">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2446,7 +2499,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                 <item row="1" column="0">
+                 <item row="1" column="1">
                   <widget class="QDoubleSpinBox" name="db_ssa2_x_set">
                    <property name="suffix">
                     <string> mm</string>
@@ -2459,7 +2512,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="0">
+                 <item row="1" column="2">
                   <widget class="QDoubleSpinBox" name="db_ssa2_x">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2490,24 +2543,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                </layout>
-               </item>
-               <item row="1" column="2">
-                <layout class="QGridLayout" name="gb_ssa2_grid_4">
-                 <item row="1" column="0">
-                  <widget class="QDoubleSpinBox" name="db_ssa2_y_set">
-                   <property name="suffix">
-                    <string> mm</string>
-                   </property>
-                   <property name="decimals">
-                    <number>3</number>
-                   </property>
-                   <property name="value">
-                    <double>0.500000000000000</double>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="0">
+                 <item row="2" column="0">
                   <widget class="QLabel" name="label_ssa2_vgap">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2520,7 +2556,20 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="0">
+                 <item row="2" column="1">
+                  <widget class="QDoubleSpinBox" name="db_ssa2_y_set">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.500000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="2">
                   <widget class="QDoubleSpinBox" name="db_ssa2_y">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2551,11 +2600,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                </layout>
-               </item>
-               <item row="1" column="3">
-                <layout class="QVBoxLayout" name="gb_ssa2_vbox">
-                 <item>
+                 <item row="3" column="0">
                   <widget class="QLabel" name="label_ssa2_hcen">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2571,50 +2616,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_ssa2_hbox">
-                   <item>
-                    <widget class="QPushButton" name="pb_ssa2_hcen_move_neg">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string> - </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QDoubleSpinBox" name="db_ssa2_hcen_move">
-                     <property name="suffix">
-                      <string> mm</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="value">
-                      <double>0.005000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_ssa2_hcen_move_positive">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>  +  </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                 <item>
+                 <item row="3" column="2">
                   <widget class="QDoubleSpinBox" name="db_ssa2_hcen_rbv">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2645,11 +2647,58 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                </layout>
-               </item>
-               <item row="1" column="4">
-                <layout class="QVBoxLayout" name="gb_ssa2_vbox_2">
-                 <item>
+                 <item row="3" column="3">
+                  <widget class="QPushButton" name="pb_ssa2_hcen_move_neg">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string> - </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="4">
+                  <widget class="QDoubleSpinBox" name="db_ssa2_hcen_move">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.005000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="5">
+                  <widget class="QPushButton" name="pb_ssa2_hcen_move_positive">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>  +  </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0">
                   <widget class="QLabel" name="label_ssa2_vcen">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2665,50 +2714,7 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_ssa2_hbox_2">
-                   <item>
-                    <widget class="QPushButton" name="pb_ssa2_vcen_move_neg">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string> - </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QDoubleSpinBox" name="db_ssa2_vcen_move">
-                     <property name="suffix">
-                      <string> mm</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="value">
-                      <double>0.002000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_ssa2_vcen_move_positive">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>  +  </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                 <item>
+                 <item row="4" column="2">
                   <widget class="QDoubleSpinBox" name="db_ssa2_vcen_rbv">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2739,210 +2745,14 @@ indicator {
                    </property>
                   </widget>
                  </item>
-                </layout>
-               </item>
-               <item row="2" column="0" colspan="3">
-                <widget class="QPushButton" name="pb_move_ssa2">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="text">
-                  <string>
-Move Gap to Set Value
-</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="3" colspan="2">
-                <widget class="QPushButton" name="pb_center_ssa2_auto">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="text">
-                  <string>Center SSA2 (Auto)</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="0" column="0" colspan="5">
-                <layout class="QHBoxLayout" name="gb_ssa2_hbox_3">
-                 <item>
-                  <widget class="QLabel" name="label_ssa2_preset_positions">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
+                 <item row="4" column="3">
+                  <widget class="QPushButton" name="pb_ssa2_vcen_move_neg">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
                    </property>
-                   <property name="text">
-                    <string>
-Preset Positions</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_ssa2_hbox_4">
-                   <item>
-                    <widget class="QPushButton" name="pb_SSA2_Open">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>Fully Open   </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_SSA2_HClose">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>0.1x2.1 </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_SSA2_VClose">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>2.1x.1 </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_SSA2_Close">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string> 0.05x0.03    </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                </layout>
-               </item>
-              </layout>
-             </widget>
-            </item>
-            <item row="1" column="0">
-             <widget class="QGroupBox" name="gb_s5">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="title">
-               <string>S5 (mm)</string>
-              </property>
-              <layout class="QGridLayout" name="gb_s5_grid">
-               <item row="0" column="0" colspan="6">
-                <layout class="QHBoxLayout" name="gb_s5_hbox">
-                 <item>
-                  <widget class="QLabel" name="label_s5_preset_positions">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="text">
-                    <string>Preset positions</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_s5_hbox_2">
-                   <item>
-                    <widget class="QPushButton" name="pb_S5_Open">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>   
-  Fully Open
-</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_S5_VClose">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>
- 0.3 x 0.1
-</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_S5_HClose">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>
-  0.1 x 0.3 
-</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_S5_Close">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>  
-  0.3x0.3  
- </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                </layout>
-               </item>
-               <item row="1" column="0" colspan="2">
-                <layout class="QGridLayout" name="gb_s5_grid_2">
-                 <item row="1" column="0">
-                  <widget class="QLabel" name="label_s5_set">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                      <horstretch>0</horstretch>
@@ -2950,55 +2760,12 @@ Preset Positions</string>
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>        SET </string>
+                    <string> - </string>
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="0">
-                  <widget class="QLabel" name="label_s5_rbv">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="text">
-                    <string>        RBV</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="0" column="0">
-                  <widget class="QLabel" name="label_s5_blank">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="text">
-                    <string/>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-               <item row="1" column="2">
-                <layout class="QGridLayout" name="gb_s5_grid_3">
-                 <item row="0" column="0">
-                  <widget class="QLabel" name="label_s5_hgap">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="text">
-                    <string>HGap</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="0">
-                  <widget class="QDoubleSpinBox" name="db_s5_x_set">
+                 <item row="4" column="4">
+                  <widget class="QDoubleSpinBox" name="db_ssa2_vcen_move">
                    <property name="suffix">
                     <string> mm</string>
                    </property>
@@ -3006,47 +2773,18 @@ Preset Positions</string>
                     <number>3</number>
                    </property>
                    <property name="value">
-                    <double>0.100000000000000</double>
+                    <double>0.002000000000000</double>
                    </property>
                   </widget>
                  </item>
-                 <item row="2" column="0">
-                  <widget class="QDoubleSpinBox" name="db_s5_x">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
+                 <item row="4" column="5">
+                  <widget class="QPushButton" name="pb_ssa2_vcen_move_positive">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
                    </property>
-                   <property name="readOnly">
-                    <bool>true</bool>
-                   </property>
-                   <property name="buttonSymbols">
-                    <enum>QAbstractSpinBox::UpDownArrows</enum>
-                   </property>
-                   <property name="suffix">
-                    <string> mm</string>
-                   </property>
-                   <property name="decimals">
-                    <number>3</number>
-                   </property>
-                   <property name="minimum">
-                    <double>-0.100000000000000</double>
-                   </property>
-                   <property name="maximum">
-                    <double>4.000000000000000</double>
-                   </property>
-                   <property name="value">
-                    <double>1.000000000000000</double>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-               <item row="1" column="3">
-                <layout class="QGridLayout" name="gb_s5_grid_4">
-                 <item row="0" column="0">
-                  <widget class="QLabel" name="label_s5_vgap">
                    <property name="sizePolicy">
                     <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                      <horstretch>0</horstretch>
@@ -3054,269 +2792,41 @@ Preset Positions</string>
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>VGap</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="1" column="0">
-                  <widget class="QDoubleSpinBox" name="db_s5_y_set">
-                   <property name="suffix">
-                    <string> mm</string>
-                   </property>
-                   <property name="decimals">
-                    <number>3</number>
-                   </property>
-                   <property name="value">
-                    <double>0.100000000000000</double>
-                   </property>
-                  </widget>
-                 </item>
-                 <item row="2" column="0">
-                  <widget class="QDoubleSpinBox" name="db_s5_y">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="readOnly">
-                    <bool>true</bool>
-                   </property>
-                   <property name="buttonSymbols">
-                    <enum>QAbstractSpinBox::UpDownArrows</enum>
-                   </property>
-                   <property name="suffix">
-                    <string> mm</string>
-                   </property>
-                   <property name="decimals">
-                    <number>3</number>
-                   </property>
-                   <property name="minimum">
-                    <double>-0.100000000000000</double>
-                   </property>
-                   <property name="maximum">
-                    <double>4.000000000000000</double>
-                   </property>
-                   <property name="value">
-                    <double>1.000000000000000</double>
+                    <string>  +  </string>
                    </property>
                   </widget>
                  </item>
                 </layout>
                </item>
-               <item row="1" column="4">
-                <layout class="QVBoxLayout" name="gb_s5_vbox">
+               <item>
+                <layout class="QHBoxLayout" name="gb_ssa2_buttons_hbox">
                  <item>
-                  <widget class="QLabel" name="label_s5_hcen">
+                  <widget class="QPushButton" name="pb_move_ssa2">
                    <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>HCen</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
+                    <string>Move Gap to Set Value</string>
                    </property>
                   </widget>
                  </item>
                  <item>
-                  <layout class="QHBoxLayout" name="gb_s5_hbox_3">
-                   <item>
-                    <widget class="QPushButton" name="pb_s5_hcen_move_neg">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string> - </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QDoubleSpinBox" name="db_s5_hcen_move">
-                     <property name="suffix">
-                      <string> mm</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="value">
-                      <double>0.005000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_s5_hcen_move_positive">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>  +  </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                 <item>
-                  <widget class="QDoubleSpinBox" name="db_s5_hcen_rbv">
+                  <widget class="QPushButton" name="pb_center_ssa2_auto">
                    <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                     <horstretch>0</horstretch>
-                     <verstretch>0</verstretch>
-                    </sizepolicy>
-                   </property>
-                   <property name="readOnly">
-                    <bool>true</bool>
-                   </property>
-                   <property name="buttonSymbols">
-                    <enum>QAbstractSpinBox::UpDownArrows</enum>
-                   </property>
-                   <property name="suffix">
-                    <string> mm</string>
-                   </property>
-                   <property name="decimals">
-                    <number>3</number>
-                   </property>
-                   <property name="minimum">
-                    <double>-100.000000000000000</double>
-                   </property>
-                   <property name="maximum">
-                    <double>100.000000000000000</double>
-                   </property>
-                   <property name="value">
-                    <double>0.050000000000000</double>
-                   </property>
-                  </widget>
-                 </item>
-                </layout>
-               </item>
-               <item row="1" column="5">
-                <layout class="QVBoxLayout" name="gb_s5_vbox_2">
-                 <item>
-                  <widget class="QLabel" name="label_s5_vcen">
-                   <property name="sizePolicy">
-                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
                      <horstretch>0</horstretch>
                      <verstretch>0</verstretch>
                     </sizepolicy>
                    </property>
                    <property name="text">
-                    <string>VCen</string>
-                   </property>
-                   <property name="alignment">
-                    <set>Qt::AlignCenter</set>
+                    <string>Center SSA2 (Auto)</string>
                    </property>
                   </widget>
                  </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_s5_hbox_4">
-                   <item>
-                    <widget class="QPushButton" name="pb_s5_vcen_move_neg">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string> - </string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QDoubleSpinBox" name="db_s5_vcen_move">
-                     <property name="suffix">
-                      <string> mm</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="value">
-                      <double>0.005000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="pb_s5_vcen_move_positive">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="text">
-                      <string>  +  </string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                 <item>
-                  <layout class="QHBoxLayout" name="gb_s5_hbox_5">
-                   <item>
-                    <widget class="QDoubleSpinBox" name="db_s5_vcen_rbv">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <property name="readOnly">
-                      <bool>true</bool>
-                     </property>
-                     <property name="buttonSymbols">
-                      <enum>QAbstractSpinBox::UpDownArrows</enum>
-                     </property>
-                     <property name="suffix">
-                      <string> mm</string>
-                     </property>
-                     <property name="decimals">
-                      <number>3</number>
-                     </property>
-                     <property name="minimum">
-                      <double>-100.000000000000000</double>
-                     </property>
-                     <property name="maximum">
-                      <double>100.000000000000000</double>
-                     </property>
-                     <property name="value">
-                      <double>0.050000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
                 </layout>
-               </item>
-               <item row="2" column="0" rowspan="2" colspan="4">
-                <widget class="QPushButton" name="pb_move_s5">
-                 <property name="sizePolicy">
-                  <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                   <horstretch>0</horstretch>
-                   <verstretch>0</verstretch>
-                  </sizepolicy>
-                 </property>
-                 <property name="text">
-                  <string>
-Move Gap to Set Value
-</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="3" column="1">
-                <widget class="QLabel" name="label_s5_blank_2">
-                 <property name="text">
-                  <string/>
-                 </property>
-                </widget>
                </item>
               </layout>
              </widget>
@@ -3376,6 +2886,447 @@ Move Gap to Set Value
                   <string>Enable RUN Button</string>
                  </property>
                 </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QGroupBox" name="gb_s5">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="title">
+               <string>S5 (mm)</string>
+              </property>
+              <layout class="QVBoxLayout" name="gb_s5_vbox">
+               <item>
+                <layout class="QHBoxLayout" name="gb_s5_presets_hbox">
+                 <item>
+                  <widget class="QLabel" name="label_s5_preset_positions">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Preset positions</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_S5_Open">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Fully Open</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_S5_VClose">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>0.3 x 0.1</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_S5_HClose">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>0.1 x 0.3</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="pb_S5_Close">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>0.3x0.3</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <layout class="QGridLayout" name="gb_s5_grid" columnstretch="0,1,1,0,1,0">
+                 <item row="0" column="1">
+                  <widget class="QLabel" name="label_s5_set">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Set</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="0" column="2">
+                  <widget class="QLabel" name="label_s5_rbv">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Readback</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0">
+                  <widget class="QLabel" name="label_s5_hgap">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>HGap</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="1">
+                  <widget class="QDoubleSpinBox" name="db_s5_x_set">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.100000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="1" column="2">
+                  <widget class="QDoubleSpinBox" name="db_s5_x">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="readOnly">
+                    <bool>true</bool>
+                   </property>
+                   <property name="buttonSymbols">
+                    <enum>QAbstractSpinBox::UpDownArrows</enum>
+                   </property>
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="minimum">
+                    <double>-0.100000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>4.000000000000000</double>
+                   </property>
+                   <property name="value">
+                    <double>1.000000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0">
+                  <widget class="QLabel" name="label_s5_vgap">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>VGap</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="1">
+                  <widget class="QDoubleSpinBox" name="db_s5_y_set">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.100000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="2" column="2">
+                  <widget class="QDoubleSpinBox" name="db_s5_y">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="readOnly">
+                    <bool>true</bool>
+                   </property>
+                   <property name="buttonSymbols">
+                    <enum>QAbstractSpinBox::UpDownArrows</enum>
+                   </property>
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="minimum">
+                    <double>-0.100000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>4.000000000000000</double>
+                   </property>
+                   <property name="value">
+                    <double>1.000000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="0">
+                  <widget class="QLabel" name="label_s5_hcen">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>HCen</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="2">
+                  <widget class="QDoubleSpinBox" name="db_s5_hcen_rbv">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="readOnly">
+                    <bool>true</bool>
+                   </property>
+                   <property name="buttonSymbols">
+                    <enum>QAbstractSpinBox::UpDownArrows</enum>
+                   </property>
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="minimum">
+                    <double>-100.000000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>100.000000000000000</double>
+                   </property>
+                   <property name="value">
+                    <double>0.050000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="3">
+                  <widget class="QPushButton" name="pb_s5_hcen_move_neg">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string> - </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="4">
+                  <widget class="QDoubleSpinBox" name="db_s5_hcen_move">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.005000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="3" column="5">
+                  <widget class="QPushButton" name="pb_s5_hcen_move_positive">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>  +  </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="0">
+                  <widget class="QLabel" name="label_s5_vcen">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>VCen</string>
+                   </property>
+                   <property name="alignment">
+                    <set>Qt::AlignCenter</set>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="2">
+                  <widget class="QDoubleSpinBox" name="db_s5_vcen_rbv">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="readOnly">
+                    <bool>true</bool>
+                   </property>
+                   <property name="buttonSymbols">
+                    <enum>QAbstractSpinBox::UpDownArrows</enum>
+                   </property>
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="minimum">
+                    <double>-100.000000000000000</double>
+                   </property>
+                   <property name="maximum">
+                    <double>100.000000000000000</double>
+                   </property>
+                   <property name="value">
+                    <double>0.050000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="3">
+                  <widget class="QPushButton" name="pb_s5_vcen_move_neg">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string> - </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="4">
+                  <widget class="QDoubleSpinBox" name="db_s5_vcen_move">
+                   <property name="suffix">
+                    <string> mm</string>
+                   </property>
+                   <property name="decimals">
+                    <number>3</number>
+                   </property>
+                   <property name="value">
+                    <double>0.005000000000000</double>
+                   </property>
+                  </widget>
+                 </item>
+                 <item row="4" column="5">
+                  <widget class="QPushButton" name="pb_s5_vcen_move_positive">
+                   <property name="minimumSize">
+                    <size>
+                     <width>30</width>
+                     <height>22</height>
+                    </size>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>  +  </string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <layout class="QHBoxLayout" name="gb_s5_buttons_hbox">
+                 <item>
+                  <widget class="QPushButton" name="pb_move_s5">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
+                   <property name="text">
+                    <string>Move Gap to Set Value</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
                </item>
               </layout>
              </widget>
@@ -5093,27 +5044,6 @@ MLL to Nanobeam
                       <property name="verticalSpacing">
                        <number>0</number>
                       </property>
-                      <item row="4" column="0" colspan="2">
-                       <layout class="QHBoxLayout" name="w_mll_focus_params_hbox">
-                        <item>
-                         <widget class="QLabel" name="label_mll_focus_params_elem">
-                          <property name="text">
-                           <string>Elem:</string>
-                          </property>
-                         </widget>
-                        </item>
-                        <item>
-                         <widget class="QComboBox" name="cb_mll_focus_elem"/>
-                        </item>
-                        <item>
-                         <widget class="QCheckBox" name="cb_linearflag_mll_focus">
-                          <property name="text">
-                           <string>Linear Flag</string>
-                          </property>
-                         </widget>
-                        </item>
-                       </layout>
-                      </item>
                       <item row="7" column="1" colspan="2">
                        <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_2">
                         <property name="leftMargin">
@@ -5185,36 +5115,42 @@ MLL to Nanobeam
                           <property name="text">
                            <string>FlyScan Param.</string>
                           </property>
-                         </widget>
-                        </item>
-                        <item>
-                         <widget class="QComboBox" name="cb_mll_foucs_mtr">
-                          <property name="currentText">
-                           <string>dssx</string>
+                          <property name="alignment">
+                           <set>Qt::AlignCenter</set>
                           </property>
-                          <item>
-                           <property name="text">
-                            <string>dssx</string>
-                           </property>
-                          </item>
-                          <item>
-                           <property name="text">
-                            <string>dssy</string>
-                           </property>
-                          </item>
-                          <item>
-                           <property name="text">
-                            <string>dssz</string>
-                           </property>
-                          </item>
                          </widget>
                         </item>
                         <item>
                          <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_3">
                           <item>
+                           <widget class="QComboBox" name="cb_mll_foucs_mtr">
+                            <property name="currentText">
+                             <string>dssx</string>
+                            </property>
+                            <item>
+                             <property name="text">
+                              <string>dssx</string>
+                             </property>
+                            </item>
+                            <item>
+                             <property name="text">
+                              <string>dssy</string>
+                             </property>
+                            </item>
+                            <item>
+                             <property name="text">
+                              <string>dssz</string>
+                             </property>
+                            </item>
+                           </widget>
+                          </item>
+                          <item>
                            <widget class="QLabel" name="label_mll_focus_params_start">
                             <property name="text">
                              <string>Start</string>
+                            </property>
+                            <property name="alignment">
+                             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                             </property>
                            </widget>
                           </item>
@@ -5356,6 +5292,9 @@ MLL to Nanobeam
                           <property name="text">
                            <string>Focus Series with:</string>
                           </property>
+                          <property name="alignment">
+                           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                          </property>
                          </widget>
                         </item>
                         <item row="0" column="1">
@@ -5377,74 +5316,23 @@ MLL to Nanobeam
                           </item>
                          </widget>
                         </item>
-                       </layout>
-                      </item>
-                      <item row="5" column="0" colspan="3">
-                       <widget class="QPushButton" name="pb_mll_z_focus_start">
-                        <property name="sizePolicy">
-                         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                          <horstretch>0</horstretch>
-                          <verstretch>0</verstretch>
-                         </sizepolicy>
-                        </property>
-                        <property name="text">
-                         <string>
-Start Focus Series
-</string>
-                        </property>
-                       </widget>
-                      </item>
-                      <item row="1" column="0" colspan="2">
-                       <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_7">
-                        <item>
-                         <widget class="QLabel" name="label_mll_focus_params_z_start">
-                          <property name="toolTip">
-                           <string>relative start pos</string>
-                          </property>
-                          <property name="text">
-                           <string>Z Start</string>
-                          </property>
-                         </widget>
-                        </item>
-                        <item>
-                         <widget class="QSpinBox" name="sb_mll_z_start">
-                          <property name="sizePolicy">
-                           <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-                            <horstretch>0</horstretch>
-                            <verstretch>0</verstretch>
-                           </sizepolicy>
-                          </property>
-                          <property name="suffix">
-                           <string> um</string>
-                          </property>
-                          <property name="minimum">
-                           <number>-1000</number>
-                          </property>
-                          <property name="maximum">
-                           <number>1000</number>
-                          </property>
-                          <property name="singleStep">
-                           <number>10</number>
-                          </property>
-                          <property name="value">
-                           <number>-50</number>
-                          </property>
-                         </widget>
-                        </item>
-                        <item>
-                         <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_8">
+                        <item row="0" column="2">
+                         <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_7">
                           <item>
-                           <widget class="QLabel" name="label_mll_focus_params_z_end">
+                           <widget class="QLabel" name="label_mll_focus_params_z_start">
                             <property name="toolTip">
-                             <string>relative end pos</string>
+                             <string>relative start pos</string>
                             </property>
                             <property name="text">
-                             <string>Z End</string>
+                             <string>Z Start</string>
+                            </property>
+                            <property name="alignment">
+                             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
                             </property>
                            </widget>
                           </item>
                           <item>
-                           <widget class="QSpinBox" name="sb_mll_z_end">
+                           <widget class="QSpinBox" name="sb_mll_z_start">
                             <property name="sizePolicy">
                              <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                               <horstretch>0</horstretch>
@@ -5464,21 +5352,24 @@ Start Focus Series
                              <number>10</number>
                             </property>
                             <property name="value">
-                             <number>50</number>
+                             <number>-50</number>
                             </property>
                            </widget>
                           </item>
                           <item>
-                           <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_9">
+                           <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_8">
                             <item>
-                             <widget class="QLabel" name="label_mll_focus_params_no_of_steps_2">
+                             <widget class="QLabel" name="label_mll_focus_params_z_end">
+                              <property name="toolTip">
+                               <string>relative end pos</string>
+                              </property>
                               <property name="text">
-                               <string>No. of Steps</string>
+                               <string>Z End</string>
                               </property>
                              </widget>
                             </item>
                             <item>
-                             <widget class="QSpinBox" name="sb_mll_z_steps">
+                             <widget class="QSpinBox" name="sb_mll_z_end">
                               <property name="sizePolicy">
                                <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
                                 <horstretch>0</horstretch>
@@ -5486,27 +5377,78 @@ Start Focus Series
                                </sizepolicy>
                               </property>
                               <property name="suffix">
-                               <string/>
+                               <string> um</string>
                               </property>
                               <property name="minimum">
-                               <number>1</number>
+                               <number>-1000</number>
                               </property>
                               <property name="maximum">
                                <number>1000</number>
                               </property>
                               <property name="singleStep">
-                               <number>5</number>
-                              </property>
-                              <property name="value">
                                <number>10</number>
                               </property>
+                              <property name="value">
+                               <number>50</number>
+                              </property>
                              </widget>
+                            </item>
+                            <item>
+                             <layout class="QHBoxLayout" name="w_mll_focus_params_hbox_9">
+                              <item>
+                               <widget class="QLabel" name="label_mll_focus_params_no_of_steps_2">
+                                <property name="text">
+                                 <string>No. of Steps</string>
+                                </property>
+                               </widget>
+                              </item>
+                              <item>
+                               <widget class="QSpinBox" name="sb_mll_z_steps">
+                                <property name="sizePolicy">
+                                 <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                                  <horstretch>0</horstretch>
+                                  <verstretch>0</verstretch>
+                                 </sizepolicy>
+                                </property>
+                                <property name="suffix">
+                                 <string/>
+                                </property>
+                                <property name="minimum">
+                                 <number>1</number>
+                                </property>
+                                <property name="maximum">
+                                 <number>1000</number>
+                                </property>
+                                <property name="singleStep">
+                                 <number>5</number>
+                                </property>
+                                <property name="value">
+                                 <number>10</number>
+                                </property>
+                               </widget>
+                              </item>
+                             </layout>
                             </item>
                            </layout>
                           </item>
                          </layout>
                         </item>
                        </layout>
+                      </item>
+                      <item row="5" column="0" colspan="3">
+                       <widget class="QPushButton" name="pb_mll_z_focus_start">
+                        <property name="sizePolicy">
+                         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+                          <horstretch>0</horstretch>
+                          <verstretch>0</verstretch>
+                         </sizepolicy>
+                        </property>
+                        <property name="text">
+                         <string>
+Start Focus Series
+</string>
+                        </property>
+                       </widget>
                       </item>
                       <item row="7" column="0">
                        <widget class="QPushButton" name="pb_mll_z_focus_move">
@@ -5527,6 +5469,30 @@ Start Focus Series
                          <string/>
                         </property>
                        </widget>
+                      </item>
+                      <item row="3" column="0" rowspan="2" colspan="2">
+                       <layout class="QHBoxLayout" name="w_mll_focus_params_hbox">
+                        <item>
+                         <widget class="QLabel" name="label_mll_focus_params_elem">
+                          <property name="text">
+                           <string>Elem:</string>
+                          </property>
+                          <property name="alignment">
+                           <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+                          </property>
+                         </widget>
+                        </item>
+                        <item>
+                         <widget class="QComboBox" name="cb_mll_focus_elem"/>
+                        </item>
+                        <item>
+                         <widget class="QCheckBox" name="cb_linearflag_mll_focus">
+                          <property name="text">
+                           <string>Linear Flag</string>
+                          </property>
+                         </widget>
+                        </item>
+                       </layout>
                       </item>
                      </layout>
                     </widget>
@@ -8416,6 +8382,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                 <layout class="QHBoxLayout" name="gb_attenuators_hbox">
                  <item>
                   <widget class="QPushButton" name="pb_al_filter_400">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Al-400</string>
                    </property>
@@ -8426,6 +8398,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                  <item>
                   <widget class="QPushButton" name="pb_si_filter_300">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Si-300</string>
                    </property>
@@ -8440,6 +8418,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                 <layout class="QHBoxLayout" name="gb_attenuators_hbox_2">
                  <item>
                   <widget class="QPushButton" name="pb_al_filter_200">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Al-200</string>
                    </property>
@@ -8450,6 +8434,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                  <item>
                   <widget class="QPushButton" name="pb_si_filter_110">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Si-110</string>
                    </property>
@@ -8464,6 +8454,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                 <layout class="QHBoxLayout" name="gb_attenuators_insert_all_hbox">
                  <item>
                   <widget class="QPushButton" name="pb_al_filter_insert_all">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Al Insert All</string>
                    </property>
@@ -8471,6 +8467,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                  <item>
                   <widget class="QPushButton" name="pb_si_filter_insert_all">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Si Insert All</string>
                    </property>
@@ -8482,6 +8484,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                 <layout class="QHBoxLayout" name="gb_attenuators_remove_all_hbox">
                  <item>
                   <widget class="QPushButton" name="pb_al_filter_remove_all">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Al Remove All</string>
                    </property>
@@ -8489,6 +8497,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                  <item>
                   <widget class="QPushButton" name="pb_si_filter_remove_all">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Si Remove All</string>
                    </property>
@@ -8547,6 +8561,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                  </item>
                  <item row="3" column="0">
                   <widget class="QPushButton" name="pb_atten_suggest">
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
+                   </property>
                    <property name="text">
                     <string>Suggest Filters</string>
                    </property>
@@ -8556,6 +8576,12 @@ font: 15pt &quot;Modern No. 20&quot;;
                   <widget class="QPushButton" name="pb_atten_apply">
                    <property name="enabled">
                     <bool>false</bool>
+                   </property>
+                   <property name="sizePolicy">
+                    <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                     <horstretch>0</horstretch>
+                     <verstretch>0</verstretch>
+                    </sizepolicy>
                    </property>
                    <property name="text">
                     <string>Insert Suggested</string>
@@ -15178,19 +15204,6 @@ Show Meta Data
             </layout>
            </widget>
           </item>
-          <item>
-           <spacer name="qs_top_hspacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>0</width>
-              <height>0</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
          </layout>
         </item>
         <item>
@@ -15764,8 +15777,8 @@ Show Meta Data
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1917</width>
-     <height>33</height>
+     <width>1920</width>
+     <height>30</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuHelp_2">
@@ -16033,7 +16046,6 @@ Show Meta Data
   <tabstop>dsb_rot_align_dsth</tabstop>
   <tabstop>dsb_rot_align_dsx</tabstop>
   <tabstop>dsb_rot_align_dsz</tabstop>
-  <tabstop>cb_mll_foucs_mtr</tabstop>
   <tabstop>dsb_mll_foucs_mtr_start</tabstop>
   <tabstop>dsb_mll_foucs_mtr_end</tabstop>
   <tabstop>dsb_mll_foucs_mtr_steps</tabstop>
