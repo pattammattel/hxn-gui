@@ -56,6 +56,7 @@ from gui_activity_log import (start_activity_log, log_event, log_error, watch_wi
 import utilities
 import screenshots
 import scan_autolog
+import training_mode
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
@@ -316,6 +317,8 @@ class Ui(QtWidgets.QMainWindow):
         self.actionRestart.triggered.connect(self.reload_gui)
         self.actionExit.triggered.connect(self.close_application)
         self.actionCopy_GUI_Screenshot.triggered.connect(self.copy_gui_screenshot)
+        self.training_state = None
+        self.actionTraining_Mode.toggled.connect(self.set_training_mode)
 
         #some initializations
         print("Initializing GUI parameters...")
@@ -4718,9 +4721,51 @@ class Ui(QtWidgets.QMainWindow):
         scan_autolog.set_gui_context(self.scan_log, gui_script=getattr(self, "scan_plan", ""),
                                      scan_info=" ".join(self.label_scan_info_calc.text().split()))
 
+    def set_training_mode(self, on):
+        """Options > Training Mode: record actions, beamline state and screenshots (see training_mode.py)."""
+        if on and self.training_state is None:
+            # 1. tell the user what is recorded and why; Cancel keeps it off
+            text = ("Training mode records:\n"
+                    "  - every action in this GUI (clicks, values, scans, messages)\n"
+                    "  - MLL motor positions and beamline readings (IC3, energy, slits, filters, ...)\n"
+                    "  - a screenshot of ALL displays after each motor move\n\n"
+                    "The data stays at the beamline and is used only to improve the local HXN alignment "
+                    "workflow in the future (training a self-alignment model).\n\nStart recording?")
+            if QMessageBox.question(self, "Training Mode", text, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No) != QMessageBox.Yes:
+                with QtCore.QSignalBlocker(self.actionTraining_Mode):
+                    self.actionTraining_Mode.setChecked(False)
+                return
+            # 2. start recording; red flag in the status bar while it runs
+            try:
+                params = training_mode.load_training_config(os.path.join(ui_path, "training_mode.json"))
+                self.training_state = training_mode.start_training(self.activity_log, params)
+            except Exception as exc:
+                with QtCore.QSignalBlocker(self.actionTraining_Mode):
+                    self.actionTraining_Mode.setChecked(False)
+                QMessageBox.warning(self, "Training Mode", f"Could not start training mode: {exc}")
+                return
+            if getattr(self, "lbl_training_flag", None) is None:
+                self.lbl_training_flag = QLabel()
+                self.lbl_training_flag.setStyleSheet(
+                    "background-color: #c62828; color: white; font-weight: bold; padding: 2px 8px; border-radius: 4px;")
+                self.statusbar.addPermanentWidget(self.lbl_training_flag)
+            self.lbl_training_flag.setText("\u25cf TRAINING MODE: recording actions (local workflow improvement only)")
+            self.lbl_training_flag.setToolTip(f"<p>Saving to {self.training_state['dir']}</p>")
+            self.lbl_training_flag.show()
+            log_event(self.activity_log, "session", f"training mode ON -> {self.training_state['dir']}")
+        elif not on and self.training_state is not None:
+            folder, n_records, n_shots = training_mode.stop_training(self.training_state)
+            self.training_state = None
+            self.lbl_training_flag.hide()
+            log_event(self.activity_log, "session", f"training mode OFF ({n_records} records, {n_shots} screenshots)")
+            self.statusbar.showMessage(f"Training mode off: {n_records} records, {n_shots} screenshots in {folder}")
+
     def _save_activity_log(self, reason):
         scan_autolog.stop_scan_log(getattr(self, "scan_log", None))  # close / exit / restart
         self.scan_log = None
+        if getattr(self, "training_state", None) is not None:
+            self.actionTraining_Mode.setChecked(False)  # stop and flush training data on close/restart
         log = getattr(self, "activity_log", None)
         if log is not None:
             log_event(log, "session", reason)
