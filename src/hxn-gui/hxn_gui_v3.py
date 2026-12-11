@@ -77,6 +77,9 @@ MICROSCOPE_MODES = ("ZP", "MLL")
 ATTENUATOR_BUTTONS = {f"pb_{bank}_{t}": (bank, t)
                       for bank, info in attenuator_calc.FILTER_BANKS.items() for t in info["thicknesses_um"]}
 ATTENUATOR_READBACK_MS = 1500  # wait after a click before reading the Status PVs
+EIGER_FILTERS = ("a", "b", "c")  # eiger_filters channels (ioLogic DO:2, DO:3, DO:5)
+EIGER_FILTER_TIMEOUT_S = 5.0   # readback must match within this, as IoLogicChannel.set_state
+EIGER_FILTER_POLL_MS = 100
 ATTENUATOR_STEP_MS = 500  # gap between commands in Insert All / Remove All, as in HxnFilterBank.remove_all
 
 # JSON scan tabs (Tomography, Diffraction): widgets live in the .ui and are named
@@ -983,6 +986,28 @@ class Ui(QtWidgets.QMainWindow):
             lambda paused: self.toggle_json_scan_pause(kind, paused))
         self._jw(kind, "pb_stop_{}").clicked.connect(lambda: self.stop_json_scan(kind))
         self._jw(kind, "pb_apply_{}").clicked.connect(lambda: self.apply_json_scan_changes(kind))
+
+    def _placeholder_layout(self, name):
+        """
+        Layout to put a code-built widget in: the placeholder widget's layout, or the bare layout '<name>_vbox'
+        (Designer turns placeholder widgets into bare layouts when a layout is broken and re-applied).
+
+        Args:
+            name: placeholder widget name in the .ui, e.g. "w_foil_wheel"
+
+        Returns:
+            QLayout
+
+        Raises:
+            AttributeError if neither the widget nor '<name>_vbox' is in the .ui
+        """
+        holder = self.findChild(QtWidgets.QWidget, name)
+        if holder is not None and holder.layout() is not None:
+            return holder.layout()
+        layout = self.findChild(QtWidgets.QLayout, f"{name}_vbox")
+        if layout is None:
+            raise AttributeError(f"the .ui has neither a '{name}' widget nor a '{name}_vbox' layout")
+        return layout
 
     def _set_help(self, widget, text):
         # Rich text so Qt word-wraps long tooltips; the accessible description serves screen readers.
@@ -2238,6 +2263,7 @@ class Ui(QtWidgets.QMainWindow):
 
         #copy scan plan
         self.pb_scan_copy.clicked.connect(self.copyScanPlan)
+        self.pb_copy_scan_info.clicked.connect(self.copy_scan_plan_and_info)
         self.pb_batchscan_copy.clicked.connect(self.copyForBatch)
         self.pb_enable_run.clicked.connect(lambda:self.start.setEnabled(True))
 
@@ -2321,6 +2347,16 @@ class Ui(QtWidgets.QMainWindow):
         self.text_scan_plan.setText('yield from '+self.scan_plan)
         self.text_scan_plan.selectAll()
         self.text_scan_plan.copy()
+
+    def copy_scan_plan_and_info(self):
+        """Copy the scan plan and the scan info (resolution, time) to the clipboard as two lines."""
+        plan = getattr(self, "scan_plan", "") or self.text_scan_plan.text().strip()
+        info = " ".join(self.label_scan_info_calc.text().split())  # the label wraps over two lines
+        if not plan:
+            self.statusbar.showMessage("No scan plan yet: set the scan parameters first")
+            return
+        QApplication.clipboard().setText(f"{plan}\n{info}")
+        self.statusbar.showMessage("Scan plan and scan info copied to the clipboard", 4000)
 
     def copyScanPlan(self):
         self.text_scan_plan.setText('<'+self.scan_plan)
@@ -2919,7 +2955,7 @@ class Ui(QtWidgets.QMainWindow):
         # Calibration foil wheel: one button per slot; moves foil_wheel.motor without RE and without waiting
         self.foil_wheel_widget = FoilWheelWidget(lambda: globals().get("foil_wheel"),
                                                  self.lbl_foil_status, self.lbl_foil_position)
-        self.w_foil_wheel.layout().addWidget(self.foil_wheel_widget)
+        self._placeholder_layout("w_foil_wheel").addWidget(self.foil_wheel_widget)
         self.foil_wheel_widget.message.connect(self.statusbar.showMessage)
         self.pb_foil_refresh.clicked.connect(self.foil_wheel_widget.refresh)
         self.pb_foil_stop.clicked.connect(self.foil_wheel_widget.stop)
@@ -3299,6 +3335,13 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_merlin_filterIN.clicked.connect(lambda:toggle_merlin_filter(filter_to = "in"))
         self.pb_merlin_filterOUT.clicked.connect(lambda:toggle_merlin_filter(filter_to = "out"))
 
+        # Eiger attenuators A/B/C: write the ioLogic channel, then follow its readback (no RE, GUI not blocked)
+        self._eiger_filter_target = {}
+        for f in EIGER_FILTERS:
+            getattr(self, f"pb_eiger_filter_{f}_in").clicked.connect(lambda _, f=f: self.set_eiger_filter(f, 1))
+            getattr(self, f"pb_eiger_filter_{f}_out").clicked.connect(lambda _, f=f: self.set_eiger_filter(f, 0))
+        self.tab_det_controls.installEventFilter(self)  # read the Eiger filter status when the tab opens
+
         # Attenuators: each button toggles one filter (pressed in = inserted)
         for name, (bank, thickness) in ATTENUATOR_BUTTONS.items():
             button = getattr(self, name)
@@ -3311,7 +3354,7 @@ class Ui(QtWidgets.QMainWindow):
         # Transmission calculator: estimate, suggest filters for a target; plots right of the group update by themselves
         self._atten_suggestion = None
         self.atten_plot = make_attenuation_panel()
-        self.w_atten_plot.layout().addWidget(self.atten_plot)
+        self._placeholder_layout("w_atten_plot").addWidget(self.atten_plot)
         self.db_atten_energy.valueChanged.connect(self._atten_energy_changed)
         self.le_atten_target.returnPressed.connect(self.suggest_attenuators)
         self.pb_atten_suggest.clicked.connect(self.suggest_attenuators)
@@ -3747,10 +3790,94 @@ class Ui(QtWidgets.QMainWindow):
             if mono_kev > 0:  # follow the mono when the tab opens; the user can still type another energy
                 self.db_atten_energy.setValue(mono_kev)
             self.refresh_attenuators()
+        elif obj is self.tab_det_controls and event.type() == QtCore.QEvent.Type.Show:
+            self.refresh_eiger_filters()
         elif obj is self.energy and event.type() == QtCore.QEvent.Type.Show:
             if self.foil_wheel_widget.target is None:  # don't overwrite the 'moving' display
                 self.foil_wheel_widget.refresh()
         return super().eventFilter(obj, event)
+
+    def _show_eiger_filter(self, name, state, detail=""):
+        """
+        Colour one Eiger filter status label.
+
+        Args:
+            name: "a", "b" or "c"
+            state: "in" (green), "out" (grey), "moving" (amber), "error" (red) or "unknown"
+            detail: tooltip text
+        """
+        text, bg, fg = {"in": ("IN", "#2e7d32", "white"), "out": ("OUT", "#e0e0e0", "black"),
+                        "moving": ("...", "#f9a825", "black"), "error": ("?", "#c62828", "white"),
+                        "unknown": ("-", "#9e9e9e", "white")}[state]
+        label = getattr(self, f"lbl_eiger_filter_{name}_status")
+        label.setText(text)
+        label.setStyleSheet(f"background-color: {bg}; color: {fg}; font-weight: bold; border-radius: 4px; padding: 2px;")
+        label.setToolTip(f"<p>Eiger filter {name.upper()}: {detail or text}</p>")
+
+    def refresh_eiger_filters(self):
+        """Read the ioLogic readback (Sts) of each Eiger filter and show IN / OUT."""
+        dev = globals().get("eiger_filters")
+        for f in EIGER_FILTERS:
+            if f in self._eiger_filter_target:
+                continue  # a command is still being confirmed
+            if dev is None:
+                self._show_eiger_filter(f, "unknown", "eiger_filters is not defined in this session")
+                continue
+            try:
+                state = getattr(dev, f).get_state()
+            except Exception as exc:
+                self._show_eiger_filter(f, "error", f"cannot read: {exc}")
+                continue
+            self._show_eiger_filter(f, "in" if state == 1 else "out", f"readback {state} (1 = in, 0 = out)")
+
+    def set_eiger_filter(self, name, value):
+        """
+        Insert (1) or remove (0) one Eiger filter: write Cmd, then poll Sts until it matches (or time out).
+
+        Args:
+            name: "a", "b" or "c"
+            value: 1 to insert, 0 to remove
+        """
+        word = "insert" if value else "remove"
+        dev = globals().get("eiger_filters")
+        if dev is None:
+            self._show_eiger_filter(name, "unknown", "eiger_filters is not defined in this session")
+            self.statusbar.showMessage("Eiger filters: eiger_filters is not defined in this session")
+            return
+        channel = getattr(dev, name)
+        try:
+            channel.cmd.put(int(value))  # plain put, no RE: filters can be changed during a scan
+        except Exception as exc:
+            self._show_eiger_filter(name, "error", f"{word} failed: {exc}")
+            self.statusbar.showMessage(f"Eiger filter {name.upper()}: {word} failed: {exc}")
+            return
+        self._eiger_filter_target[name] = (value, time.monotonic())
+        self._show_eiger_filter(name, "moving", f"{word} sent, waiting for the readback")
+        QTimer.singleShot(EIGER_FILTER_POLL_MS, lambda: self._poll_eiger_filter(name, value))
+
+    def _poll_eiger_filter(self, name, value):
+        target = self._eiger_filter_target.get(name)
+        if target is None or target[0] != value:
+            return  # a newer command for this filter took over
+        word = "IN" if value else "OUT"
+        try:
+            state = getattr(globals()["eiger_filters"], name).get_state()
+        except Exception as exc:
+            del self._eiger_filter_target[name]
+            self._show_eiger_filter(name, "error", f"cannot read: {exc}")
+            self.statusbar.showMessage(f"Eiger filter {name.upper()}: cannot read the status: {exc}")
+            return
+        if state == value:
+            del self._eiger_filter_target[name]
+            self._show_eiger_filter(name, "in" if value else "out", f"readback {state} (1 = in, 0 = out)")
+            self.statusbar.showMessage(f"Eiger filter {name.upper()} {word} (confirmed by readback)")
+        elif time.monotonic() - target[1] > EIGER_FILTER_TIMEOUT_S:
+            del self._eiger_filter_target[name]
+            self._show_eiger_filter(name, "error", f"readback still {state} after {EIGER_FILTER_TIMEOUT_S:.0f} s")
+            self.statusbar.showMessage(f"Eiger filter {name.upper()}: did not go {word} "
+                                       f"(readback still {state} after {EIGER_FILTER_TIMEOUT_S:.0f} s)")
+        else:
+            QTimer.singleShot(EIGER_FILTER_POLL_MS, lambda: self._poll_eiger_filter(name, value))
 
     def SSA2_Pos(self, x, y):
         ssa2.hgap.user_setpoint.put(x)
