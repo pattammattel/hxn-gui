@@ -65,8 +65,23 @@ class MllOpticsTests(unittest.TestCase):
 
     def test_out_refused_and_nothing_touched_if_any_motor_beyond_10_um(self):
         ns, _ = make_ns(self.events, {"mllbs.bsx": 0.5, "mllbs.bsy": 12.0})
-        with self.assertRaisesRegex(ValueError, r"mllbs.bsy = 12.00 um"):
+        with self.assertRaisesRegex(mll_optics.Refused, r"mllbs.bsy = 12.00 um"):
             mll_optics.move_out(ns, PARAMS, ["bs"], self.report)
+        self.assertEqual(self.events, [])
+
+    def test_in_refused_when_already_in(self):
+        for groups, positions in ((["osa"], {"mllosa.osax": 0.4}),
+                                  (["bs"], {"mllbs.bsx": 500, "mllbs.bsy": -8.0})):
+            ns, _ = make_ns(self.events, positions)
+            with self.assertRaisesRegex(mll_optics.Refused, "Already IN, cannot move"):
+                mll_optics.move_in(ns, PARAMS, groups, self.report)
+        self.assertEqual(self.events, [])
+
+    def test_nanobeam_refused_when_optics_not_out(self):
+        ns, _ = make_ns(self.events)
+        ns["do_motor_position_checks"] = lambda d, **kw: (_ for _ in ()).throw(ValueError("bsx not close"))
+        with self.assertRaises(mll_optics.Refused):
+            mll_optics.to_nanobeam(ns, PARAMS, self.report)
         self.assertEqual(self.events, [])
 
     def test_in_retries_until_within_1_um(self):

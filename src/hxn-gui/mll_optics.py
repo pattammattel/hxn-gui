@@ -6,8 +6,10 @@ exactly, so:
          (set_current_position, as zero_mll_optics in the profile) and the motor moves to its out position.
          A motor further away is NOT moved (it would mean moving the optics away from the focus) and the
          failure is reported.
-    IN:  move to 0 and check the readback is within in_tolerance_um (1 um); up to in_tries (3) tries, then
-         report the failure. The out position itself does not need to be accurate.
+    IN:  refused if any motor already reads within zero_tolerance_um of 0 (already IN). Otherwise move to 0
+         and check the readback is within in_tolerance_um (1 um); up to in_tries (3) tries, then report the
+         failure. The out position itself does not need to be accurate.
+Refusals (nothing moved) raise Refused, so the GUI can show a plain warning instead of an error report.
 
 Sequences: osa / bs / lens out and in, and the MLL "to cam11 view" / "to nanobeam" sequences of
 90-alignment.py (same checks, slit moves and XRF detector moves; motors moved with ophyd).
@@ -24,6 +26,10 @@ import threading
 import time
 
 from qtpy import QtCore
+
+
+class Refused(ValueError):
+    """A move was refused by a safety check before anything moved."""
 
 
 class Reporter(QtCore.QObject):
@@ -72,7 +78,7 @@ def out_targets(params, groups):
 
 def check_at_zero(ns, params, groups):
     """
-    Raise ValueError if any motor of the groups reads more than zero_tolerance_um from 0 (focused position).
+    Raise Refused if any motor of the groups reads more than zero_tolerance_um from 0 (focused position).
 
     Returns:
         {motor name: motor}
@@ -82,8 +88,24 @@ def check_at_zero(ns, params, groups):
     far = {name: m.position for name, m in motors.items() if abs(m.position) > tol}
     if far:
         listing = ", ".join(f"{name} = {pos:.2f} um" for name, pos in far.items())
-        raise ValueError(f"Not moved: more than {tol} um from 0 (focused position): {listing}. "
-                         "Bring them to 0 first.")
+        raise Refused(f"Not moved: more than {tol} um from 0 (focused position): {listing}. "
+                      "Bring them to 0 first.")
+    return motors
+
+
+def check_not_in(ns, params, groups):
+    """
+    Raise Refused if any motor of the groups already reads within zero_tolerance_um of 0 (already IN).
+
+    Returns:
+        {motor name: motor}
+    """
+    motors = {name: resolve(ns, name) for name in out_targets(params, groups)}
+    tol = params["zero_tolerance_um"]
+    near = {name: m.position for name, m in motors.items() if abs(m.position) <= tol}
+    if near:
+        listing = ", ".join(f"{name} = {pos:+.2f} um" for name, pos in near.items())
+        raise Refused(f"Already IN, cannot move: within {tol} um of 0 (focused position): {listing}.")
     return motors
 
 
@@ -101,7 +123,7 @@ def move_out(ns, params, groups, report):
         {motor name: final position}
 
     Raises:
-        ValueError if any motor is too far from 0 (nothing is moved or zeroed then)
+        Refused if any motor is too far from 0 (nothing is moved or zeroed then)
     """
     # 1. all motors must be at the focused position (0) before anything moves
     targets = out_targets(params, groups)
@@ -154,6 +176,7 @@ def move_to_zero(motor, name, params, report):
 def move_in(ns, params, groups, report):
     """
     Move every motor of the groups back to 0 (focused position), one at a time, with retries.
+    Refused (nothing moved) if any of them is already IN.
 
     Args:
         ns: namespace with the bsui devices
@@ -164,11 +187,12 @@ def move_in(ns, params, groups, report):
     Returns:
         {motor name: final position}
     """
+    motors = check_not_in(ns, params, groups)
     final = {}
-    for i, name in enumerate(out_targets(params, groups)):
+    for i, (name, motor) in enumerate(motors.items()):
         if i:
             time.sleep(params["pause_s"])
-        final[name] = move_to_zero(resolve(ns, name), name, params, report)
+        final[name] = move_to_zero(motor, name, params, report)
     return final
 
 
@@ -195,7 +219,7 @@ def lens_out(ns, params, report):
     """Lenses OUT; the XRF detector must be clear of the horizontal MLL (as mll_lens_out)."""
     fdet_x = resolve(ns, "fdet1.x").position
     if abs(fdet_x) <= params["lens_out_min_fdet1_x_mm"]:
-        raise ValueError(f"Not moved: XRF detector too close to the horizontal MLL (fdet1.x = {fdet_x:.2f} mm, "
+        raise Refused(f"Not moved: XRF detector too close to the horizontal MLL (fdet1.x = {fdet_x:.2f} mm, "
                          f"needs |x| > {params['lens_out_min_fdet1_x_mm']} mm).")
     return move_out(ns, params, ["lens"], report)
 
@@ -210,7 +234,10 @@ def to_cam11_view(ns, params, report):
     check_at_zero(ns, params, ["bs", "osa", "lens"])  # before anything moves
     checks = resolve(ns, "do_motor_position_checks")
     slits = {resolve(ns, name): pos for name, pos in params["slit_open_by"].items()}
-    checks(slits, rel_tol_per=300, message_string="Slits are not in closed positions")
+    try:
+        checks(slits, rel_tol_per=300, message_string="Slits are not in closed positions")
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
 
     fdet = resolve(ns, "fdet1.x")
     near, step = params["cam11"]["fdet1_near_mm"], params["cam11"]["fdet1_step_mm"]
@@ -237,7 +264,10 @@ def to_nanobeam(ns, params, report):
     checks = resolve(ns, "do_motor_position_checks")
     targets = out_targets(params, ["bs", "osa", "lens"])
     before = {resolve(ns, name): pos for name, pos in {**targets, **params["slit_open_by"]}.items()}
-    checks(before, abs_tol=10, message_string="This works only when the optics are in OUT position for safety")
+    try:
+        checks(before, abs_tol=10, message_string="This works only when the optics are in OUT position for safety")
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
 
     close_c_shutter(params, report, ns.get("caput"))
     move_relative(ns, params, {name: -step for name, step in params["slit_open_by"].items()}, report)

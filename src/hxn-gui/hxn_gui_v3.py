@@ -3242,6 +3242,10 @@ class Ui(QtWidgets.QMainWindow):
 
         def failed(exc):
             finish()
+            if isinstance(exc, mll_optics.Refused):  # safety check said no; nothing moved
+                self.statusbar.showMessage(f"{title} refused: {exc}")
+                QMessageBox.warning(self, title, str(exc))
+                return
             self.statusbar.showMessage(f"{title} FAILED: {exc}")
             try:
                 raise exc  # show_error_report reads the active traceback
