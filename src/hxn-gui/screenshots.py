@@ -133,6 +133,11 @@ def _stack_displays(image, screens):
     return stacked
 
 
+def grab_stacked():
+    """All displays stacked vertically (leftmost first, no resizing) as a QImage; easy to paste into notes."""
+    return _stack_displays(grab_display(None), list_displays())
+
+
 def screenshot_path(prefix="", folder=SCREENSHOT_DIR, display=None):
     """
     File path for a new screenshot; the folder is created (fallback FALLBACK_SCREENSHOT_DIR if not writable).
@@ -171,9 +176,7 @@ def take_screenshot(display=None, prefix="", folder=SCREENSHOT_DIR, copy_to_clip
     Returns:
         str path of the saved file
     """
-    image = grab_display(display)
-    if display is None:
-        image = _stack_displays(image, list_displays())
+    image = grab_stacked() if display is None else grab_display(display)
     path = screenshot_path(prefix, folder, display)
     if not image.save(path):
         raise OSError(f"Could not write {path}")

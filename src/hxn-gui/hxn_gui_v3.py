@@ -58,6 +58,7 @@ import screenshots
 import scan_autolog
 import training_mode
 import motor_snapshot
+import mll_optics
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
@@ -310,9 +311,11 @@ class Ui(QtWidgets.QMainWindow):
         self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"), pv_names=snapshot_pvs)
         scan_autolog.watch_qserver(self.scan_log, globals().get("RM"))  # QServer submissions + finished items
         # after a motor move on Alignment / Energy Change / Data Aquisition: log all motors of that tab + energy, ICs
+        # (plus a screenshot on Alignment / Energy Change if their checkbox is ticked; training mode takes its own)
         self.motor_snapshots = None if OFFLINE_MODE else motor_snapshot.start_motor_snapshots(
             self.activity_log, self.HXN_GUI_tabs,
-            motor_snapshot.load_snapshot_config(os.path.join(ui_path, "motor_snapshot.json")))
+            motor_snapshot.load_snapshot_config(os.path.join(ui_path, "motor_snapshot.json")),
+            skip_screenshot=lambda: getattr(self, "training_state", None) is not None)
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))
@@ -3205,15 +3208,56 @@ class Ui(QtWidgets.QMainWindow):
     def zp_to_nanobeam_(self):
         RE(zp_to_nanobeam())
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL to cam11", success_msg="MLL microscope is ready for cam11 view.")
-    def mll_to_cam11_view_(self):
-        RE(mll_to_cam11_view())
+    # MLL optics (OSA, beamstop, lenses): ophyd moves in a background thread, zeroed before OUT and
+    # returned to 0 within 1 um (3 tries) on IN; see mll_optics.py / mll_optics.json
+    def _run_mll_optics(self, title, success_msg, task, then=None):
+        """Run task(ns, params, report) in the background; progress in the status bar, result in a dialog.
+        then: optional callable run on the GUI thread after success (e.g. an RE plan)."""
+        if getattr(self, "_mll_optics_job", None) is not None:
+            QMessageBox.warning(self, title, "An MLL optics move is still running; wait for it to finish.")
+            return
+        params = mll_optics.load_optics_config(os.path.join(ui_path, "mll_optics.json"))
+        progress = QProgressDialog("Motion in progress... (see the status bar)", None, 0, 0, self)
+        progress.setWindowTitle(title)
+        progress.setWindowModality(Qt.NonModal)
+        progress.setCancelButton(None)
+        progress.show()
+        reporter = mll_optics.Reporter(self)
+        reporter.message.connect(self.statusbar.showMessage)
+        self._mll_optics_job = reporter
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL to nanobeam", success_msg="MLL microscope is ready for nanobeam.")
+        def finish():
+            progress.close()
+            self._mll_optics_job = None
+            reporter.deleteLater()
+
+        def done(_result):
+            finish()
+            try:
+                if then is not None:
+                    then()
+                QMessageBox.information(self, title, success_msg)
+            except Exception as exc:
+                show_error_report(self, title, "Motion failed", title, exc)
+
+        def failed(exc):
+            finish()
+            self.statusbar.showMessage(f"{title} FAILED: {exc}")
+            try:
+                raise exc  # show_error_report reads the active traceback
+            except Exception as err:
+                show_error_report(self, title, "Motion failed", title, err)
+
+        reporter.done.connect(done)
+        reporter.failed.connect(failed)
+        mll_optics.run_in_thread(lambda report: task(globals(), params, report), reporter)
+
+    def mll_to_cam11_view_(self):
+        self._run_mll_optics("MLL to cam11", "MLL microscope is ready for cam11 view.",
+                             mll_optics.to_cam11_view, then=lambda: RE(go_det("cam11")))
+
     def mll_to_nanobeam_(self):
-        RE(mll_to_nanobeam())
+        self._run_mll_optics("MLL to nanobeam", "MLL microscope is ready for nanobeam.", mll_optics.to_nanobeam)
 
 
     @show_error_message_box
@@ -3229,52 +3273,31 @@ class Ui(QtWidgets.QMainWindow):
         RE(zp_osa_in())
         self.statusbar.showMessage('OSA Y IN')
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL OSA Move", success_msg="MLL OSA X moved IN.")
     def mll_osa_IN(self):
+        self._run_mll_optics("MLL OSA Move", "MLL OSA X moved IN (at 0).",
+                             lambda ns, params, report: mll_optics.move_in(ns, params, ["osa"], report))
 
-        if not abs(mllosa.osax.position)<10:
-            caput(mllosa.osax.prefix,caget(mllosa.osax.prefix)-2600)
-            QtTest.QTest.qWait(5000)
-
-        else:
-            raise ValueError(f"OSA_X position not close to zero osax = {mllosa.osax.position :.1f}")
-    
-    @show_error_message_box
-    @with_motion_feedback(title="MLL OSA Move", success_msg="MLL OSA X moved OUT.")
     def mll_osa_OUT(self):
-        #closing c shutter for safety
-        caput("XF:03IDC-ES{Zeb:2}:SOFT_IN:B0", 0)
-        if abs(mllosa.osax.position)<50:
-            caput(mllosa.osax.prefix,caget(mllosa.osax.prefix)+2600)
-            QtTest.QTest.qWait(5000)
+        def task(ns, params, report):
+            mll_optics.check_at_zero(ns, params, ["osa"])
+            mll_optics.close_c_shutter(params, report, caput)  # for safety, as before
+            return mll_optics.move_out(ns, params, ["osa"], report)
+        self._run_mll_optics("MLL OSA Move", "MLL OSA X moved OUT.", task)
 
-        else:
-            raise ValueError(f"OSA_X position not close to zero osax = {mllosa.osax.position :.1f}")
-
-    @show_error_message_box
-    @with_motion_feedback(title="MLL BS Move", success_msg="MLL beamstop moved OUT.")
     def mll_bs_out_(self):
-        RE(mll_bs_out_())
-        self.statusbar.showMessage('MLL beamstop moved OUT')
+        self._run_mll_optics("MLL BS Move", "MLL beamstop moved OUT.",
+                             lambda ns, params, report: mll_optics.move_out(ns, params, ["bs"], report))
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL BS Move", success_msg="MLL beamstop moved IN.")
     def mll_bs_in_(self):
-        RE(mll_bs_in())
-        self.statusbar.showMessage('MLL beamstop moved IN')
+        self._run_mll_optics("MLL BS Move", "MLL beamstop moved IN (at 0).",
+                             lambda ns, params, report: mll_optics.move_in(ns, params, ["bs"], report))
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL Lens Move", success_msg="MLL lenses moved OUT.")
     def mll_lens_out_(self):
-        RE(mll_lens_out())
-        self.statusbar.showMessage('MLL lenses moved OUT')
+        self._run_mll_optics("MLL Lens Move", "MLL lenses moved OUT.", mll_optics.lens_out)
 
-    @show_error_message_box
-    @with_motion_feedback(title="MLL Lens Move", success_msg="MLL lenses moved IN.")
     def mll_lens_in_(self):
-        RE(mll_lens_in())
-        self.statusbar.showMessage('MLL lenses moved IN')
+        self._run_mll_optics("MLL Lens Move", "MLL lenses moved IN (at 0).",
+                             lambda ns, params, report: mll_optics.move_in(ns, params, ["lens"], report))
 
     @show_error_message_box
     @with_motion_feedback(title="MLL Move", success_msg="MLLs moved upstream.")
@@ -4775,10 +4798,14 @@ class Ui(QtWidgets.QMainWindow):
             self.lbl_training_flag.setToolTip(f"<p>Saving to {self.training_state['dir']}</p>")
             self.lbl_training_flag.show()
             log_event(self.activity_log, "session", f"training mode ON -> {self.training_state['dir']}")
+            for box in (self.cb_alignment_screenshots, self.cb_energy_screenshots):
+                box.setEnabled(False)  # training mode takes a screenshot after every move anyway
         elif not on and self.training_state is not None:
             folder, n_records, n_shots = training_mode.stop_training(self.training_state)
             self.training_state = None
             self.lbl_training_flag.hide()
+            for box in (self.cb_alignment_screenshots, self.cb_energy_screenshots):
+                box.setEnabled(True)
             log_event(self.activity_log, "session", f"training mode OFF ({n_records} records, {n_shots} screenshots)")
             self.statusbar.showMessage(f"Training mode off: {n_records} records, {n_shots} screenshots in {folder}")
 

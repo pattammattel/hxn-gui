@@ -1,10 +1,12 @@
 import atexit
 import os
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
-from qtpy import QtWidgets
+from qtpy import QtGui, QtWidgets
 
 HERE = os.path.join(os.path.dirname(__file__), "..", "src", "hxn-gui")
 sys.path.insert(0, HERE)
@@ -30,9 +32,34 @@ class MotorSnapshotTests(unittest.TestCase):
             page = QtWidgets.QWidget()
             page.setObjectName(name)
             self.tabs.addTab(page, title)
+        for name, box_name in CONFIG["screenshot_checkboxes"].items():
+            box = QtWidgets.QCheckBox(self.tabs.findChild(QtWidgets.QWidget, name))
+            box.setObjectName(box_name)
+            box.setChecked(True)
         self.log = gui_activity_log.start_activity_log()
         atexit.unregister(gui_activity_log.save_activity_log)  # tests must not write log files
-        self.state = motor_snapshot.start_motor_snapshots(self.log, self.tabs, CONFIG, read=fake_read)
+        self.training = False
+        self.grabs = 0
+        self.state = motor_snapshot.start_motor_snapshots(self.log, self.tabs, CONFIG, read=fake_read,
+                                                          skip_screenshot=lambda: self.training, grab=self.grab)
+        self.folder = tempfile.TemporaryDirectory()
+        patcher = patch.object(gui_activity_log, "LOG_DIR", self.folder.name)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.folder.cleanup)
+
+    def grab(self):
+        self.grabs += 1
+        image = QtGui.QImage(4, 6, QtGui.QImage.Format.Format_RGB32)
+        image.fill(QtGui.QColor("red"))
+        return image
+
+    def move_and_settle(self, tab, message="dsx moved by 1 um to 2.0000 (reached)"):
+        self.go(tab)
+        gui_activity_log.log_event(self.log, "status", message)
+        self.state["timer"].stop()
+        self.state["fire"]()
+        return self.snapshots()
 
     def go(self, name):
         self.tabs.setCurrentWidget(self.tabs.findChild(QtWidgets.QWidget, name))
@@ -94,11 +121,32 @@ class MotorSnapshotTests(unittest.TestCase):
 
         self.assertEqual(sorted(e["where"] for e in self.snapshots()), ["Alignment", "Data Aquisition"])
 
+    def test_screenshot_saved_with_positions_on_alignment_and_energy(self):
+        entries = self.move_and_settle("alignment_tab") + self.move_and_settle("energy")[1:]
+        self.assertEqual(len(entries), 2)
+        for entry, tab in zip(entries, ("alignment_tab", "energy")):
+            path = entry["screenshot"]
+            self.assertTrue(path.startswith(self.folder.name) and path.endswith(f"_{tab}.jpg"))
+            self.assertEqual((QtGui.QImage(path).width(), QtGui.QImage(path).height()), (4, 6))
+            self.assertIn(f"screenshot       {path}", entry["table"])
+
+    def test_no_screenshot_when_unticked_in_training_or_on_data_acquisition(self):
+        self.tabs.findChild(QtWidgets.QCheckBox, "cb_alignment_screenshots").setChecked(False)
+        self.move_and_settle("alignment_tab")
+        self.training = True
+        self.move_and_settle("energy")
+        entries = self.move_and_settle("scan_tab")
+        self.assertEqual(len(entries), 3)
+        self.assertEqual(self.grabs, 0)
+        self.assertTrue(all("screenshot" not in e for e in entries))
+
     def test_config_tabs_and_buttons_exist_in_the_gui(self):
         root = ET.parse(os.path.join(HERE, "ui_files", "hxn_gui_v3_wide.ui")).getroot()
         main = next(w for w in root.iter("widget") if w.get("name") == "HXN_GUI_tabs")
         pages = {page.get("name"): page for page in main.findall("widget")}
         self.assertLessEqual(set(CONFIG["tabs"]), set(pages))
+        for name, box_name in CONFIG["screenshot_checkboxes"].items():
+            self.assertTrue(any(w.get("name") == box_name for w in pages[name].iter("widget")))
         for name in CONFIG["tabs"]:
             buttons = [w.get("name") for w in pages[name].iter("widget") if w.get("class") == "QPushButton"]
             self.assertTrue(any(motor_snapshot.is_motion(CONFIG, {"kind": "click", "widget": b}) for b in buttons))

@@ -9,22 +9,31 @@ A "motion" is a click on a motion button (motion_click_prefixes) or a status-bar
 (motion_patterns), as in training mode. PVs are read in a background thread (the GUI never waits);
 unreadable PVs are None.
 
+Screenshots: on tabs listed in screenshot_checkboxes (Alignment, Energy Change), all displays are also
+captured, stacked vertically, if that tab's checkbox is ticked. Training mode takes its own screenshots,
+so none are taken here while it is on. Files: <activity log dir>/<YYYY-MM-DD>/motor_snapshots/
+<HHMMSS_mmm>_<tab>.jpg; the full path is in the log entry ("screenshot").
+
 Log entry (kind "positions"), positions grouped by device as in the bluesky profile:
     {"kind": "positions", "where": "Energy Change", "message": "Energy Change positions after: ...",
      "trigger": "clicked Move Energy (pb_move_energy)",
      "positions": {"dcm": {"p": 0.12, "r": -0.03, ...}, "m2_hfm": {...}, "beam": {"energy_kev": 12.0, ...}},
+     "screenshot": "/.../motor_snapshots/215702_481_energy.jpg",
      "table": "dcm         th=... x=... p=... r=...\n..."}
 
 Example:
     params = load_snapshot_config("motor_snapshot.json")
-    state = start_motor_snapshots(activity_log, main_tabs, params)
+    state = start_motor_snapshots(activity_log, main_tabs, params, skip_screenshot=lambda: training_on)
 """
+import datetime
 import json
+import os
 import threading
 
-from qtpy import QtCore
+from qtpy import QtCore, QtWidgets
 
 import gui_activity_log
+import screenshots
 
 
 def load_snapshot_config(path):
@@ -106,9 +115,36 @@ def format_table(positions):
     return "\n".join(lines)
 
 
-def take_snapshot(log, groups, title, trigger, read=read_pvs):
+def save_screenshot(image, tab_name, quality=80):
     """
-    Read every PV in groups and add one "positions" entry to the log (call from a background thread).
+    Save a screenshot as JPEG next to the activity log (fallback folder if the log folder is not writable).
+
+    Args:
+        image: QImage
+        tab_name: objectName of the tab, used in the file name
+        quality: JPEG quality 0-100
+
+    Returns:
+        str path, or None if it could not be saved
+    """
+    now = datetime.datetime.now()
+    name = f"{now:%H%M%S}_{now.microsecond // 1000:03d}_{tab_name}.jpg"
+    for top in (gui_activity_log.LOG_DIR, gui_activity_log.FALLBACK_LOG_DIR):
+        path = os.path.join(top, f"{now:%Y-%m-%d}", "motor_snapshots", name)
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            if image.save(path, "JPG", quality):
+                return path
+        except OSError as exc:
+            print(f"[SNAPSHOT] cannot use {top}: {exc}")
+    print("[SNAPSHOT] screenshot was NOT saved")
+    return None
+
+
+def take_snapshot(log, groups, title, trigger, read=read_pvs, image=None, tab_name="", quality=80):
+    """
+    Read every PV in groups, save the screenshot (if any) and add one "positions" entry to the log
+    (call from a background thread).
 
     Args:
         log: state from gui_activity_log.start_activity_log()
@@ -116,6 +152,9 @@ def take_snapshot(log, groups, title, trigger, read=read_pvs):
         title: tab title for the log, e.g. "Alignment"
         trigger: the log message that started the snapshot
         read: PV reader (read_pvs; replaced in tests)
+        image: QImage of the displays, or None for no screenshot
+        tab_name: objectName of the tab (screenshot file name)
+        quality: JPEG quality
 
     Returns:
         positions {group: {motor: value}}
@@ -129,13 +168,44 @@ def take_snapshot(log, groups, title, trigger, read=read_pvs):
     for (group, name, _), value in zip(flat, values):
         positions.setdefault(group, {})[name] = value
 
-    # 3. one log entry; the table shows under it in the Log tab and in the copied text
+    # 3. screenshot file (saving a large JPEG takes time, so it is done here and not on the GUI thread)
+    details, table = {}, format_table(positions)
+    if image is not None:
+        details["screenshot"] = save_screenshot(image, tab_name, quality)
+        table += f"\n{'screenshot':<16} {details['screenshot'] or 'NOT saved'}"
+
+    # 4. one log entry; the table shows under it in the Log tab and in the copied text
     gui_activity_log.log_event(log, "positions", f"{title} positions after: {trigger}", title,
-                               trigger=trigger, positions=positions, table=format_table(positions))
+                               trigger=trigger, positions=positions, table=table, **details)
     return positions
 
 
-def start_motor_snapshots(activity_log, tabs, params, read=read_pvs):
+def grab_if_wanted(page, params, skip_screenshot, grab):
+    """
+    Screenshot of the displays if this tab has a ticked screenshot checkbox (GUI thread; Qt grabs the screens).
+
+    Args:
+        page: the tab page widget
+        params: from load_snapshot_config()
+        skip_screenshot: callable, True while training mode takes its own screenshots
+        grab: callable returning a QImage (screenshots.grab_stacked)
+
+    Returns:
+        QImage or None
+    """
+    box_name = params.get("screenshot_checkboxes", {}).get(page.objectName())
+    box = page.findChild(QtWidgets.QCheckBox, box_name) if box_name else None
+    if box is None or not box.isChecked() or skip_screenshot():
+        return None
+    try:
+        return grab()
+    except Exception as exc:  # never lose the motor positions because of the screenshot
+        print(f"[SNAPSHOT] screenshot failed: {exc}")
+        return None
+
+
+def start_motor_snapshots(activity_log, tabs, params, read=read_pvs, skip_screenshot=lambda: False,
+                          grab=screenshots.grab_stacked):
     """
     Watch the activity log for motor moves and log all motor positions of the tab after each.
 
@@ -144,21 +214,26 @@ def start_motor_snapshots(activity_log, tabs, params, read=read_pvs):
         tabs: the main QTabWidget (HXN_GUI_tabs); its pages' objectNames are the keys of params["tabs"]
         params: from load_snapshot_config()
         read: PV reader (read_pvs; replaced in tests)
+        skip_screenshot: callable; True means no screenshot now (e.g. training mode is on)
+        grab: screenshot function returning a QImage (replaced in tests)
 
     Returns:
         state dict
     """
     state = {"log": activity_log, "tabs": tabs, "params": params, "read": read, "threads": []}
 
-    # 1. after motion has been quiet for settle_s (restarted by each new motion), read the PVs off the GUI thread
+    # 1. after motion has been quiet for settle_s (restarted by each new motion): grab the screens here,
+    #    read the PVs and save the screenshot off the GUI thread
     def fire():
         page, trigger = state.pop("pending_page", None), state.pop("pending_trigger", "")
         if page is None:
             return
         title = tabs.tabText(tabs.indexOf(page)).strip()
         groups = snapshot_groups(params, page.objectName())
-        thread = threading.Thread(target=take_snapshot, args=(activity_log, groups, title, trigger, read),
-                                  name="motor_snapshot", daemon=True)
+        image = grab_if_wanted(page, params, skip_screenshot, grab)
+        thread = threading.Thread(target=take_snapshot, name="motor_snapshot", daemon=True,
+                                  args=(activity_log, groups, title, trigger, read, image, page.objectName(),
+                                        params.get("screenshot_quality", 80)))
         state["threads"] = [t for t in state["threads"] if t.is_alive()] + [thread]
         thread.start()
 
