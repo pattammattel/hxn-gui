@@ -57,6 +57,7 @@ import utilities
 import screenshots
 import scan_autolog
 import training_mode
+import motor_snapshot
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
@@ -308,6 +309,10 @@ class Ui(QtWidgets.QMainWindow):
             os.path.join(ui_path, "training_mode.json"))["pv_names"]
         self.scan_log = scan_autolog.start_scan_log(self.activity_log, globals().get("RE"), pv_names=snapshot_pvs)
         scan_autolog.watch_qserver(self.scan_log, globals().get("RM"))  # QServer submissions + finished items
+        # after a motor move on Alignment / Energy Change / Data Aquisition: log all motors of that tab + energy, ICs
+        self.motor_snapshots = None if OFFLINE_MODE else motor_snapshot.start_motor_snapshots(
+            self.activity_log, self.HXN_GUI_tabs,
+            motor_snapshot.load_snapshot_config(os.path.join(ui_path, "motor_snapshot.json")))
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))
