@@ -1,0 +1,98 @@
+{
+  "_about": "ANC-350 tab (see anc350_panel.py): reboot the IOC or switch the power of each ANC350 controller (MLL / ZP stage motions). Uses the profile devices anc350_iocs (ioc<n>.reboot(): SysReset = 1; the IOC disconnects while it restarts, that is expected) and anc350_pdu (outlet<n>.on() / off(): APC PDU 'PDU1 ANC350s'), see 12-endstation.py. Outlet 2 is the Vortex IOC and is not listed. 'ioc' / 'outlet' are the device numbers (outlet null = not on the PDU). 'motors' are the profile motors on each controller, shown in the warnings.",
+  "iocs_device": "anc350_iocs",
+  "pdu_device": "anc350_pdu",
+  "connect_timeout_s": 1.0,
+  "refresh_after_power_s": [
+    2,
+    10
+  ],
+  "refresh_after_reboot_s": [
+    10,
+    30,
+    60
+  ],
+  "controllers": [
+    {
+      "name": "ANC350-1",
+      "ioc": 1,
+      "outlet": 1,
+      "motors": [
+        "smll.sth"
+      ]
+    },
+    {
+      "name": "ANC350-2",
+      "ioc": 2,
+      "outlet": null,
+      "motors": []
+    },
+    {
+      "name": "ANC350-3",
+      "ioc": 3,
+      "outlet": 3,
+      "motors": [
+        "smll.sy",
+        "smll.sx1",
+        "smll.sz (= smlld.sbz)",
+        "vmll.vz"
+      ]
+    },
+    {
+      "name": "ANC350-4",
+      "ioc": 4,
+      "outlet": 4,
+      "motors": [
+        "hmll.hy",
+        "hmll.hz",
+        "mllosa.osax",
+        "mllosa.osay",
+        "mllosa.osaz",
+        "smll.sxx (= smlld.sbx)"
+      ]
+    },
+    {
+      "name": "ANC350-5",
+      "ioc": 5,
+      "outlet": 5,
+      "motors": [
+        "zposa.zposax",
+        "zposa.zposay",
+        "zposa.zposaz",
+        "vmll.vx",
+        "vmll.vy"
+      ]
+    },
+    {
+      "name": "ANC350-6",
+      "ioc": 6,
+      "outlet": 6,
+      "motors": [
+        "mllbs.bsx",
+        "mllbs.bsy",
+        "smlld.dsx",
+        "smlld.dsz",
+        "hmll.hth"
+      ]
+    },
+    {
+      "name": "ANC350-7",
+      "ioc": 7,
+      "outlet": 7,
+      "motors": []
+    },
+    {
+      "name": "ANC350-8",
+      "ioc": 8,
+      "outlet": 8,
+      "motors": [
+        "zpbs.zpbsx",
+        "zpbs.zpbsy",
+        "zpbs.zpbsz",
+        "vmll.vchi",
+        "vmll.vth",
+        "hmll.hx"
+      ]
+    }
+  ]
+}

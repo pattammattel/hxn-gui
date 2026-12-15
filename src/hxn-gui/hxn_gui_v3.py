@@ -57,6 +57,7 @@ import utilities
 import screenshots
 import scan_autolog
 import training_mode
+from anc350_panel import Anc350Panel, load_anc350_config
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
@@ -3358,6 +3359,11 @@ class Ui(QtWidgets.QMainWindow):
             button.clicked.connect(lambda checked, b=button, f=bank, t=thickness: self.set_attenuator(b, f, t, checked))
         # Read the filter status only when the Filters tab is opened (no live polling).
         self.tab_det_filters.installEventFilter(self)
+        # ANC-350 tab: reboot / power the ANC350 controllers (profile devices anc350_iocs, anc350_pdu)
+        self.anc350_panel = Anc350Panel(load_anc350_config(os.path.join(ui_path, "anc350.json")),
+                                        lambda: (globals().get("anc350_iocs"), globals().get("anc350_pdu")), self)
+        self.anc350_panel.message.connect(self.statusbar.showMessage)
+        self.tab_det_anc350.installEventFilter(self)  # read the status when the tab opens
         for bank in ("al_filter", "si_filter"):
             getattr(self, f"pb_{bank}_insert_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, True))
             getattr(self, f"pb_{bank}_remove_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, False))
@@ -3802,6 +3808,8 @@ class Ui(QtWidgets.QMainWindow):
             self.refresh_attenuators()
         elif obj is self.tab_det_controls and event.type() == QtCore.QEvent.Type.Show:
             self.refresh_eiger_filters()
+        elif obj is self.tab_det_anc350 and event.type() == QtCore.QEvent.Type.Show:
+            self.anc350_panel.refresh()
         elif obj is self.energy and event.type() == QtCore.QEvent.Type.Show:
             if self.foil_wheel_widget.target is None:  # don't overwrite the 'moving' display
                 self.foil_wheel_widget.refresh()
