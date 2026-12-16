@@ -761,7 +761,7 @@ Export List
              <item row="0" column="2">
               <widget class="QCheckBox" name="cb_alignment_time">
                <property name="text">
-                <string>Alignment / beamline time (not a user experiment)</string>
+                <string>Alignment / maintenance / beamline time (not a user experiment)</string>
                </property>
               </widget>
              </item>

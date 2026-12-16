@@ -4826,10 +4826,13 @@ class Ui(QtWidgets.QMainWindow):
         fields = {"proposal_num": self.le_proposal_num.text().strip(), "pi": self.le_username.text().strip(),
                   "experimenters": self.le_experimenters.text().strip(),
                   "sample_or_title": self.le_sample_name.text().strip()}
+        if self.cb_alignment_time.isChecked():  # alignment / maintenance: not the previous user's proposal or PI
+            return {"proposal": notes_details.proposal_context({}, None, None), "session_type": "alignment",
+                    "operator": getattr(self, "session_operator", session_start.DEFAULT_OPERATOR),
+                    "microscope": self.microscope_profiles.get("active")}
         re_md = getattr(globals().get("RE"), "md", None)
         return {"proposal": notes_details.proposal_context(fields, getattr(self, "proposal_info", None), re_md),
-                "session_type": "alignment" if self.cb_alignment_time.isChecked() else "user",
-                "microscope": self.microscope_profiles.get("active")}
+                "session_type": "user", "microscope": self.microscope_profiles.get("active")}
 
     def _log_fly_scan(self, plan):
         """Log a fly scan with all its parameters just before it starts."""
@@ -4893,6 +4896,7 @@ class Ui(QtWidgets.QMainWindow):
         choice = session_start.ask_session_type(self, getattr(globals().get("RE"), "md", None),
                                                 globals().get("get_proposal_info"))
         self.cb_alignment_time.setChecked(choice["session_type"] == "alignment")
+        self.session_operator = choice.get("operator") or session_start.DEFAULT_OPERATOR
         if choice["proposal_num"]:
             if choice["proposal_info"]:
                 self._apply_proposal_info(choice["proposal_num"], choice["proposal_info"])

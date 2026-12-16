@@ -1,6 +1,7 @@
-"""Ask at GUI start what this session is: alignment / beamline time, or a user experiment (proposal).
+"""Ask at GUI start what this session is: alignment / maintenance / beamline time, or a user experiment.
 
-Step 1: two buttons, "Alignment / beamline time" or "User experiment (proposal)".
+Step 1: two buttons, "Alignment / maintenance / beamline time" or "User experiment (proposal)".
+Alignment: asks who is working (default "HXN staff"); the previous user's proposal and PI are not used.
 Step 2 (user experiment): shows the proposal now set in the bluesky session (RE.md), a field for the proposal
 number (filled from RE.md when known), and "Use this proposal" / "I'll add it later". With a number, the
 proposal details are looked up (NSLS-II proposal API, get_proposal_info); "later" leaves the fields empty
@@ -8,13 +9,16 @@ until someone fills them in the User Setup tab.
 
 Example:
     choice = ask_session_type(main_window, RE.md, get_proposal_info)
-    # {"session_type": "user", "proposal_num": "312345", "proposal_info": {...} or None, "note": "..."}
+    # {"session_type": "user", "proposal_num": "312345", "proposal_info": {...} or None, "operator": "", "note": "..."}
 """
 import re
 
 from qtpy import QtWidgets
 
 import notes_details
+
+ALIGNMENT_LABEL = "Alignment / maintenance / beamline time"
+DEFAULT_OPERATOR = "HXN staff"
 
 
 def describe_md(re_md):
@@ -59,7 +63,8 @@ def ask_session_type(parent, re_md=None, fetch=None):
         fetch: get_proposal_info(number) -> dict or None
 
     Returns:
-        {"session_type": "alignment" / "user", "proposal_num": str, "proposal_info": dict or None, "note": str}
+        {"session_type": "alignment" / "user", "proposal_num": str, "proposal_info": dict or None,
+         "operator": who works (alignment only), "note": str}
     """
     # 1. alignment or user experiment
     box = QtWidgets.QMessageBox(parent)
@@ -67,13 +72,17 @@ def ask_session_type(parent, re_md=None, fetch=None):
     box.setIcon(QtWidgets.QMessageBox.Question)
     box.setText("What is this session for?\n\nThis is saved in the activity log and decides the title of the "
                 "beamline notes.")
-    align = box.addButton("Alignment / beamline time", QtWidgets.QMessageBox.AcceptRole)
+    align = box.addButton(ALIGNMENT_LABEL, QtWidgets.QMessageBox.AcceptRole)
     user = box.addButton("User experiment (proposal)", QtWidgets.QMessageBox.AcceptRole)
     box.setDefaultButton(user)
     box.exec_()
     if box.clickedButton() is align:
-        return {"session_type": "alignment", "proposal_num": "", "proposal_info": None,
-                "note": "alignment / beamline time"}
+        name, ok = QtWidgets.QInputDialog.getText(parent, "HXN GUI: who is working?",
+                                                  "Name(s) of the people working at the beamline:",
+                                                  QtWidgets.QLineEdit.Normal, DEFAULT_OPERATOR)
+        operator = (name.strip() if ok else "") or DEFAULT_OPERATOR
+        return {"session_type": "alignment", "proposal_num": "", "proposal_info": None, "operator": operator,
+                "note": f"{ALIGNMENT_LABEL.lower()} ({operator})"}
 
     # 2. which proposal (or later)
     md_number, md_text = describe_md(re_md)
@@ -99,7 +108,8 @@ def ask_session_type(parent, re_md=None, fetch=None):
                 QtWidgets.QMessageBox.warning(parent, "Proposal", f"The details of proposal {number} could not be "
                                               "looked up now. The number is kept; load the details later in the "
                                               "User Setup tab.")
-            return {"session_type": "user", "proposal_num": number, "proposal_info": info, "note": note}
+            return {"session_type": "user", "proposal_num": number, "proposal_info": info, "operator": "",
+                    "note": note}
         QtWidgets.QMessageBox.warning(parent, "Proposal", "The proposal number has 6 digits, e.g. 312345.")
-    return {"session_type": "user", "proposal_num": "", "proposal_info": None,
+    return {"session_type": "user", "proposal_num": "", "proposal_info": None, "operator": "",
             "note": "user experiment, proposal to be added later"}

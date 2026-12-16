@@ -10,7 +10,8 @@ HERE = os.path.join(os.path.dirname(__file__), "..", "src", "hxn-gui")
 sys.path.insert(0, HERE)
 import mll_optics
 
-PARAMS = {**mll_optics.load_optics_config(os.path.join(HERE, "mll_optics.json")), "pause_s": 0}
+PARAMS = {**mll_optics.load_optics_config(os.path.join(HERE, "mll_optics.json")), "pause_s": 0, "poll_s": 0,
+          "settle_s": 0, "start_s": 0, "progress_s": 100}
 
 
 class FakeMotor:
@@ -27,6 +28,37 @@ class FakeMotor:
         self.events.append(("move", self.name, target))
         self.position = target + (self.misses.pop(0) if self.misses else 0)
         return SimpleNamespace(wait=lambda timeout=None: None)
+
+    def stop(self):
+        self.events.append(("stop", self.name, self.position))
+
+
+class SlowMotor(FakeMotor):
+    """Readback moves step_um per read, like an ANC350 still travelling after it said 'done'."""
+
+    def __init__(self, name, position, events, step_um, stuck=False):
+        super().__init__(name, position, events)
+        self.step, self.stuck, self.target, self._pos = step_um, stuck, position, position
+
+    def move(self, target, wait=True, timeout=None):
+        self.events.append(("move", self.name, target))
+        self.target = target
+
+    @property
+    def position(self):
+        if not self.stuck and self._pos != self.target:
+            d = self.target - self._pos
+            self._pos += max(-self.step, min(self.step, d))
+        return self._pos
+
+    @position.setter
+    def position(self, value):
+        self._pos = value
+
+
+class SilentMotor(FakeMotor):
+    def wait_for_connection(self, timeout=None):
+        raise TimeoutError("no answer")
 
 
 def make_ns(events, positions=None, misses=None):
@@ -135,6 +167,35 @@ class MllOpticsTests(unittest.TestCase):
         self.assertEqual(ns["ssa2"].hgap.position, 0)
         self.assertEqual(len(checks), 2)
         self.assertNotIn("zero", [e[0] for e in self.events])
+
+
+class ReadbackTests(unittest.TestCase):
+    def setUp(self):
+        self.events, self.messages = [], []
+
+    def test_out_waits_for_the_readback_and_reports_progress(self):
+        ns, _ = make_ns(self.events)
+        ns["mllosa"].osax = SlowMotor("mllosa.osax", 0.0, self.events, step_um=400)
+        params = {**PARAMS, "progress_s": 0, "settle_s": 1}
+        final = mll_optics.move_out(ns, params, ["osa"], self.messages.append)
+        self.assertEqual(final, {"mllosa.osax": 2600})
+        self.assertTrue(any("moving: at" in m for m in self.messages))
+        self.assertEqual(self.messages[-1], "mllosa.osax moved to 2600.0 um (OUT, reached)")
+
+    def test_motor_that_never_moves_is_stopped_and_flagged_with_its_controller(self):
+        ns, _ = make_ns(self.events, {"mllbs.bsx": 500, "mllbs.bsy": -500})
+        ns["mllbs"].bsx = SlowMotor("mllbs.bsx", 500.0, self.events, step_um=10, stuck=True)
+        with self.assertRaisesRegex(RuntimeError, r"mllbs.bsx did not move .*ANC350-6.*stopped"):
+            mll_optics.move_in(ns, {**PARAMS, "start_s": 0.05, "poll_s": 0.01}, ["bs"], self.messages.append)
+        self.assertIn(("stop", "mllbs.bsx", 500.0), self.events)
+        self.assertEqual([e for e in self.events if e[0] == "move"], [("move", "mllbs.bsx", 0)])  # no retries
+
+    def test_silent_pv_refused_before_anything_moves(self):
+        ns, _ = make_ns(self.events)
+        ns["mllbs"].bsy = SilentMotor("mllbs.bsy", 0.0, self.events)
+        with self.assertRaisesRegex(mll_optics.Refused, r"mllbs.bsy is not responding.*ANC350-6.*Nothing was moved"):
+            mll_optics.move_out(ns, PARAMS, ["bs"], self.messages.append)
+        self.assertEqual(self.events, [])
 
 
 class RunInThreadTests(unittest.TestCase):

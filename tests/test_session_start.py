@@ -1,6 +1,9 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
+
+from qtpy import QtWidgets
 
 HERE = os.path.join(os.path.dirname(__file__), "..", "src", "hxn-gui")
 sys.path.insert(0, HERE)
@@ -8,6 +11,29 @@ import session_start  # noqa: E402
 
 
 class SessionStartTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+    def alignment(self, typed, ok=True):
+        def click_alignment(box):
+            box.clickedButton = lambda: next(b for b in box.buttons() if b.text() == session_start.ALIGNMENT_LABEL)
+            return 0
+        md = {"PI": "Previous user", "data_session": "pass-312345"}
+        with patch.object(QtWidgets.QMessageBox, "exec_", click_alignment), \
+                patch.object(QtWidgets.QInputDialog, "getText", return_value=(typed, ok)) as ask:
+            choice = session_start.ask_session_type(None, md, lambda n: {"title": "x"})
+        self.assertEqual(ask.call_args[0][4], "HXN staff")  # default offered
+        return choice
+
+    def test_alignment_asks_who_works_and_ignores_the_previous_proposal(self):
+        choice = self.alignment("A. Pattammattel")
+        self.assertEqual((choice["session_type"], choice["operator"], choice["proposal_num"]),
+                         ("alignment", "A. Pattammattel", ""))
+        self.assertIn("maintenance", choice["note"])
+        self.assertEqual(self.alignment("  ")["operator"], "HXN staff")
+        self.assertEqual(self.alignment("x", ok=False)["operator"], "HXN staff")
+
     def test_what_the_bluesky_session_says(self):
         md = {"data_session": "pass-312345", "PI": "Doe", "sample": "LiNiO2",
               "proposal": {"title": "Battery cathode imaging"}}
