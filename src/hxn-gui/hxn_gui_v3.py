@@ -8,6 +8,7 @@ import os
 import sys
 import subprocess
 import time
+import threading
 import webbrowser
 import pyqtgraph as pg
 import xraydb
@@ -52,13 +53,17 @@ from live_xrf_stack import XrfStackViewer, get_all_xrf_roi_data, get_diff_sum_ma
 import attenuator_calc
 from attenuator_plot import make_attenuation_panel
 from gui_activity_log import (start_activity_log, log_event, log_error, watch_widgets, watch_status_bar,
-                              save_activity_log, copy_log_to_clipboard, install_error_capture, connect_comment_box)
+                              save_activity_log, copy_log_to_clipboard, install_error_capture, connect_comment_box,
+                              widget_location)
 import utilities
 import screenshots
 import scan_autolog
 import training_mode
 import motor_snapshot
 import mll_optics
+import notes_details
+import notes_launcher
+import session_start
 from anc350_panel import Anc350Panel, load_anc350_config
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
@@ -320,6 +325,18 @@ class Ui(QtWidgets.QMainWindow):
         utilities.ERROR_REPORT_HOOKS.append(  # every error dialog (show_error_message_box etc.)
             lambda action, exc, report: log_error(self.activity_log, f"{action}: {type(exc).__name__}: {exc}", report))
         self.pb_copy_log.clicked.connect(lambda: copy_log_to_clipboard(self.activity_log))
+        # Beamline notes (auto-beamline-notetaker, its own pixi env): button, and on close / restart
+        self.notes_params = notes_launcher.load_launcher_config(os.path.join(ui_path, "notetaker.json"))
+        self.notes_relay = notes_launcher.make_relay(self)
+        self.notes_relay.done.connect(self._notes_done)
+        self.pb_make_notes.clicked.connect(lambda: self.make_beamline_notes(open_browser=True))
+        self._notes_busy, self._notes_open, self._notes_seen = False, False, 0
+        self._notes_last_change = time.time()
+        self.notes_timer = QTimer(self, interval=int(self.notes_params["refresh_minutes"] * 60000))
+        self.notes_timer.timeout.connect(self._notes_tick)
+        self.cb_live_notes.toggled.connect(self._set_live_notes)
+        self.activity_log["listeners"].append(self._notes_wake)
+        QTimer.singleShot(800, self.ask_session_type)  # alignment or proposal, then the notes start
         print(f"Activity log: watching {n_watched} widgets")
 
         
@@ -2076,7 +2093,12 @@ class Ui(QtWidgets.QMainWindow):
         
         if not proposal_info_dict:
             raise ValueError(f"No proposal information found for proposal {self.proposal_num}")
-        
+        self._apply_proposal_info(self.proposal_num, proposal_info_dict)
+
+    def _apply_proposal_info(self, proposal_num, proposal_info_dict):
+        """Fill the User Setup fields from get_proposal_info() and log the proposal (button or start dialog)."""
+        self.proposal_num = proposal_num
+        self.le_proposal_num.setText(proposal_num)
         # Safely extract and set PI lastname
         pi_lastname = proposal_info_dict.get('pi_lastname', '')
         if pi_lastname:
@@ -2092,7 +2114,12 @@ class Ui(QtWidgets.QMainWindow):
         title = proposal_info_dict.get('title', '')
         if title:
             self.le_sample_name.setText(title)
-        
+
+        # kept for the activity log header (proposal title, cycle, PI, users) and logged once now
+        self.proposal_info = proposal_info_dict
+        log_event(self.activity_log, "proposal",
+                  f"Proposal {self.proposal_num} loaded: {title} (PI {pi_lastname}, cycle "
+                  f"{proposal_info_dict.get('cycle', '?')})", proposal=proposal_info_dict)
         self.statusbar.showMessage(f"User information loaded from proposal {self.proposal_num}")
     
     @show_error_message_box
@@ -3969,10 +3996,19 @@ class Ui(QtWidgets.QMainWindow):
         self.pb_plot_last.clicked.connect(lambda:self.load_last_scan_to_plot())
 
 
+    def _log_xrf_plot(self, kind, scan_ids, elem, result=None, figures_before=None):
+        """Activity-log entry for an XRF plot (scan, element, monitor, result, saved figures); never raises."""
+        try:
+            notes_details.log_xrf_plot(self.activity_log, kind, scan_ids, elem, "sclr1_ch4", result,
+                                       figures_before, widget_location(self.pb_plot))
+        except Exception as exc:
+            print(f"[PLOT LOG] not logged: {exc}")
+
     @show_error_message_box
     def plot_me(self):
         sd = self.le_plot_sd.text()
         elem = self.cb_plot_elem.currentText().split(':')[0]
+        before = notes_details.open_figures()
 
         if ',' in sd:
             slist_s, slist_e = sd.split(",")
@@ -3984,9 +4020,11 @@ class Ui(QtWidgets.QMainWindow):
             s_list = np.linspace(f_sd, l_sd, space)
             for sd_ in s_list:
                 plot_data(int(sd_), elem, 'sclr1_ch4')
+            self._log_xrf_plot("map", [int(s) for s in s_list], elem, figures_before=before)
 
         else:
             plot_data(int(sd), elem, 'sclr1_ch4')
+            self._log_xrf_plot("map", [int(sd)], elem, figures_before=before)
 
     @show_error_message_box
     def load_last_scan_to_plot(self):
@@ -3997,13 +4035,18 @@ class Ui(QtWidgets.QMainWindow):
     def plot_erf_fit(self):
         sd = self.le_plot_sd.text()
         elem = self.cb_plot_elem.currentText().split(':')[0]
-        erf_fit(int(sd), elem, linear_flag=self.cb_erf_linear_flag.isChecked())
+        before = notes_details.open_figures()
+        edge, fwhm = erf_fit(int(sd), elem, linear_flag=self.cb_erf_linear_flag.isChecked()) or (None, None)
+        result = {"edge": edge, "fwhm_nm": fwhm} if edge is not None else {"fit": "failed"}
+        self._log_xrf_plot("erf_fit", [int(sd)], elem, result, before)
 
     @show_error_message_box
     def plot_line_center(self):
         sd = self.le_plot_sd.text()
         elem = self.cb_plot_elem.currentText().split(':')[0]
         line_center = return_line_center(int(sd), elem, threshold=self.dsb_line_center_thre.value())
+        self._log_xrf_plot("line_center", [int(sd)], elem,
+                           {"center": float(line_center), "threshold": self.dsb_line_center_thre.value()})
 
 
     def close_all_plots(self):
@@ -4758,10 +4801,12 @@ class Ui(QtWidgets.QMainWindow):
 
     def _activity_log_context(self):
         """Session details saved at the top of the activity log (read when the log is saved)."""
-        return {"proposal": {"proposal_num": self.le_proposal_num.text().strip(),
-                             "pi": self.le_username.text().strip(),
-                             "experimenters": self.le_experimenters.text().strip(),
-                             "sample_or_title": self.le_sample_name.text().strip()},
+        fields = {"proposal_num": self.le_proposal_num.text().strip(), "pi": self.le_username.text().strip(),
+                  "experimenters": self.le_experimenters.text().strip(),
+                  "sample_or_title": self.le_sample_name.text().strip()}
+        re_md = getattr(globals().get("RE"), "md", None)
+        return {"proposal": notes_details.proposal_context(fields, getattr(self, "proposal_info", None), re_md),
+                "session_type": "alignment" if self.cb_alignment_time.isChecked() else "user",
                 "microscope": self.microscope_profiles.get("active")}
 
     def _log_fly_scan(self, plan):
@@ -4821,6 +4866,88 @@ class Ui(QtWidgets.QMainWindow):
             log_event(self.activity_log, "session", f"training mode OFF ({n_records} records, {n_shots} screenshots)")
             self.statusbar.showMessage(f"Training mode off: {n_records} records, {n_shots} screenshots in {folder}")
 
+    def ask_session_type(self):
+        """At GUI start: alignment / beamline time or user experiment (proposal now, or later)."""
+        choice = session_start.ask_session_type(self, getattr(globals().get("RE"), "md", None),
+                                                globals().get("get_proposal_info"))
+        self.cb_alignment_time.setChecked(choice["session_type"] == "alignment")
+        if choice["proposal_num"]:
+            if choice["proposal_info"]:
+                self._apply_proposal_info(choice["proposal_num"], choice["proposal_info"])
+            else:
+                self.le_proposal_num.setText(choice["proposal_num"])
+        log_event(self.activity_log, "session", f"Session type: {choice['note']}",
+                  session_type=choice["session_type"], proposal_num=choice["proposal_num"])
+        self.make_beamline_notes(open_browser=False)
+        self.notes_timer.start()
+
+    def _set_live_notes(self, on):
+        """Live notes: check every live_seconds instead of refresh_minutes (still only when something changed)."""
+        seconds = self.notes_params["live_seconds"] if on else self.notes_params["refresh_minutes"] * 60
+        self.notes_timer.setInterval(int(seconds * 1000))
+        self._notes_last_change = time.time()
+        if self._notes_seen and not self.notes_timer.isActive():
+            self.notes_timer.start()
+
+    def _notes_wake(self, record):
+        """Something new was logged: restart the notes refresh if it went idle (GUI thread only)."""
+        if threading.current_thread() is threading.main_thread():
+            self._notes_last_change = time.time()
+            if not self.notes_timer.isActive() and self._notes_seen:
+                self.notes_timer.start()
+
+    def _notes_tick(self):
+        """Every refresh_minutes: new notes only if something new was logged; idle after idle_hours."""
+        if self._notes_busy:
+            return
+        if len(self.activity_log["records"]) == self._notes_seen:
+            if time.time() - self._notes_last_change > self.notes_params["idle_hours"] * 3600:
+                self.notes_timer.stop()  # nothing new for a long time; the next action restarts it
+                print("[NOTES] no activity: notes refresh paused")
+            return
+        self.make_beamline_notes(open_browser=False)
+
+    def make_beamline_notes(self, open_browser=True):
+        """Save the log and make the notes (this proposal / day) in the background; the button also opens them."""
+        if self._notes_busy:
+            if open_browser:
+                self.statusbar.showMessage("Beamline notes are being made; try again in a moment")
+            return
+        save_activity_log(self.activity_log)
+        log_path = self.activity_log.get("path")
+        if not log_path:
+            if open_browser:
+                QMessageBox.warning(self, "Beamline Notes", "The activity log could not be saved, so no notes.")
+            return
+        self._notes_busy, self._notes_open = True, open_browser
+        self._notes_seen = len(self.activity_log["records"])
+        if open_browser:
+            self.pb_make_notes.setEnabled(False)
+            self.pb_make_notes.setText("Making notes...")
+            self.statusbar.showMessage("Making beamline notes...")
+        threading.Thread(target=lambda: self.notes_relay.done.emit(
+            *notes_launcher.run_notes(self.notes_params, log_path)), name="beamline_notes", daemon=True).start()
+
+    def _notes_done(self, ok, path, output):
+        self._notes_busy = False
+        if not self._notes_open:  # background refresh: quiet unless it failed
+            if not ok:
+                print(f"[NOTES] refresh failed: {output[-500:]}")
+            return
+        self.pb_make_notes.setEnabled(True)
+        self.pb_make_notes.setText("Make Beamline Notes")
+        if not ok:
+            self.statusbar.showMessage("Beamline notes FAILED (details in the dialog)")
+            QMessageBox.warning(self, "Beamline Notes", f"Could not make the notes.\n\n{output[-1500:]}")
+            return
+        message = f"Beamline notes ready: {path}"
+        log_event(self.activity_log, "notes", message, path=path, status_text=message)
+        self.statusbar.showMessage(message)
+        try:
+            self.client.open("file://" + path)
+        except Exception:
+            webbrowser.open("file://" + path)
+
     def _save_activity_log(self, reason):
         scan_autolog.stop_scan_log(getattr(self, "scan_log", None))  # close / exit / restart
         self.scan_log = None
@@ -4830,6 +4957,9 @@ class Ui(QtWidgets.QMainWindow):
         if log is not None:
             log_event(log, "session", reason)
             save_activity_log(log)
+            params = getattr(self, "notes_params", None)
+            if params and params.get("on_close") and log.get("path"):
+                notes_launcher.start_notes_detached(params, log["path"])  # finishes after the GUI has gone
 
     def closeEvent(self,event):
         reply = QMessageBox.question(self, 'Quit GUI', "Are you sure you want to close the window?")
