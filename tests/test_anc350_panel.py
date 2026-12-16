@@ -140,6 +140,39 @@ class Anc350PanelTests(unittest.TestCase):
         self.assertEqual(self.row(5)["ioc"].text(), "?")
         self.assertEqual(self.events, [])
 
+    def test_status_read_after_an_action_and_later_only_while_the_tab_is_shown(self):
+        reads = []
+        with patch.object(anc350_panel, "read_status", lambda *a: reads.append(1) or {}), \
+                patch.object(self.panel, "visible", return_value=True):
+            self.panel.params = {**PARAMS, "refresh_after_power_s": [0.05]}
+            self.button(7, "power_on").click()
+            self.spin(0.3)
+        self.assertEqual(len(reads), 2)  # right after the action, then once later
+        with patch.object(anc350_panel, "read_status", lambda *a: reads.append(1) or {}), \
+                patch.object(self.panel, "visible", return_value=False):
+            self.button(4, "power_off").click()
+            self.spin(0.3)
+        self.assertEqual(len(reads), 2)  # tab not on screen: nothing read
+
+    def test_no_new_read_while_one_is_running(self):
+        self.panel.reading = True
+        with patch.object(self.panel, "_start") as start:
+            self.panel.refresh()
+        start.assert_not_called()
+
+    def test_controllers_without_motors_in_red(self):
+        sheet = lambda n: self.window.findChild(QtWidgets.QLabel, f"lbl_anc350_{n}_motors").styleSheet()
+        self.assertIn("#c62828", sheet(2))
+        self.assertIn("#c62828", sheet(7))
+        self.assertEqual(sheet(4), "")
+
+    def spin(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            QtCore.QCoreApplication.processEvents()
+            self.settle()
+            time.sleep(0.01)
+
     def test_tab_follows_filters_and_holds_the_widgets(self):
         tabs = self.window.findChild(QtWidgets.QTabWidget, "tabs_detectors")
         filters = tabs.indexOf(self.window.findChild(QtWidgets.QWidget, "tab_det_filters"))

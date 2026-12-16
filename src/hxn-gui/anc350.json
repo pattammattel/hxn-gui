@@ -1,11 +1,13 @@
 {
-  "_about": "ANC-350 tab (see anc350_panel.py): reboot the IOC or switch the power of each ANC350 controller (MLL / ZP stage motions). Uses the profile devices anc350_iocs (ioc<n>.reboot(): SysReset = 1; the IOC disconnects while it restarts, that is expected) and anc350_pdu (outlet<n>.on() / off(): APC PDU 'PDU1 ANC350s'), see 12-endstation.py. Outlet 2 is the Vortex IOC and is not listed. 'ioc' / 'outlet' are the device numbers (outlet null = not on the PDU). 'motors' are the profile motors on each controller, shown in the warnings.",
+  "_about": "ANC-350 tab (see anc350_panel.py): reboot the IOC or switch the power of each ANC350 controller (MLL / ZP stage motions). Uses the profile devices anc350_iocs (ioc<n>.reboot(): SysReset = 1; the IOC disconnects while it restarts, that is expected) and anc350_pdu (outlet<n>.on() / off(): APC PDU 'PDU1 ANC350s'), see 12-endstation.py. Outlet 2 is the Vortex IOC and is not listed. 'ioc' / 'outlet' are the device numbers (outlet null = not on the PDU). 'motors' are the profile motors on each controller, shown in the warnings. Status is read when the tab opens, with Refresh status, when an action has finished, and refresh_after_*_s later (only while the tab is on screen); no polling.",
   "iocs_device": "anc350_iocs",
   "pdu_device": "anc350_pdu",
-  "connect_timeout_s": 1.0,
+  "connect_timeout_s": 5.0,
+  "tab": "tab_det_anc350",
   "refresh_after_power_s": [
-    2,
-    10
+    5,
+    30,
+    60
   ],
   "refresh_after_reboot_s": [
     10,

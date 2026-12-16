@@ -3809,7 +3809,7 @@ class Ui(QtWidgets.QMainWindow):
         elif obj is self.tab_det_controls and event.type() == QtCore.QEvent.Type.Show:
             self.refresh_eiger_filters()
         elif obj is self.tab_det_anc350 and event.type() == QtCore.QEvent.Type.Show:
-            self.anc350_panel.refresh()
+            self.anc350_panel.refresh()  # read when the tab opens (no polling)
         elif obj is self.energy and event.type() == QtCore.QEvent.Type.Show:
             if self.foil_wheel_widget.target is None:  # don't overwrite the 'moving' display
                 self.foil_wheel_widget.refresh()
