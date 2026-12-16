@@ -1,18 +1,38 @@
 {
-  "_about": "MLL optics IN/OUT without the RunEngine (see mll_optics.py). Focused (IN) position of every motor is 0. OUT: each motor must read within zero_tolerance_um of 0; that reading is then set as the new 0 (set_current_position) and the motor moves to its out position. IN: move to 0 and check it is within in_tolerance_um; up to in_tries tries, then report the failure. Motor names are as in the bluesky profile.",
+  "_about": "MLL optics IN/OUT without the RunEngine (see mll_optics.py). Focused (IN) position of every motor is 0. OUT: each motor must read within zero_tolerance_um of 0; that reading is then set as the new 0 (set_current_position) and the motor moves to its out position. IN: move to 0 and check it is within in_tolerance_um; up to in_tries tries, then report the failure. Motor names are as in the bluesky profile. Moves are followed on the readback (the motor's 'done' can come too early): a move is reached when the readback is within the tolerance (OUT: out_tolerance_um), or finished when it has not changed by still_um for settle_s. A motor whose PV does not answer within connect_timeout_s, or that does not start moving within start_s, is stopped and flagged with its ANC350 controller (anc350.json).",
   "zero_tolerance_um": 10,
   "in_tolerance_um": 1,
   "in_tries": 3,
   "pause_s": 2,
   "move_timeout_s": 120,
+  "out_tolerance_um": 10,
+  "connect_timeout_s": 5,
+  "poll_s": 0.5,
+  "start_s": 8,
+  "settle_s": 3,
+  "still_um": 0.05,
+  "progress_s": 3,
   "c_shutter_pv": "XF:03IDC-ES{Zeb:2}:SOFT_IN:B0",
   "out_positions": {
-    "bs": {"mllbs.bsx": 500, "mllbs.bsy": -500},
-    "osa": {"mllosa.osax": 2600},
-    "lens": {"vmll.vy": 500, "hmll.hx": -500}
+    "bs": {
+      "mllbs.bsx": 500,
+      "mllbs.bsy": -500
+    },
+    "osa": {
+      "mllosa.osax": 2600
+    },
+    "lens": {
+      "vmll.vy": 500,
+      "hmll.hx": -500
+    }
   },
   "lens_out_min_fdet1_x_mm": 10,
-  "slit_open_by": {"ssa2.hgap": 2, "ssa2.vgap": 2, "s5.hgap": 3.5, "s5.vgap": 3.5},
+  "slit_open_by": {
+    "ssa2.hgap": 2,
+    "ssa2.vgap": 2,
+    "s5.hgap": 3.5,
+    "s5.vgap": 3.5
+  },
   "cam11": {
     "fdet1_near_mm": 12,
     "fdet1_step_mm": -6
@@ -21,6 +41,11 @@
     "fdet1_step_mm": 6,
     "fdet1_far_mm": 20,
     "hx_near_um": 20,
-    "slits_after": {"ssa2.hgap": 0.05, "ssa2.vgap": 0.03, "s5.hgap": 0.08, "s5.vgap": 0.08}
+    "slits_after": {
+      "ssa2.hgap": 0.05,
+      "ssa2.vgap": 0.03,
+      "s5.hgap": 0.08,
+      "s5.vgap": 0.08
+    }
   }
 }

@@ -2,7 +2,7 @@
 
 Proposal: the User Setup fields come first; empty fields are filled from the bluesky session metadata (RE.md:
 PI, experimenters, sample from setup_new_user(); proposal / data_session / cycle where the NSLS-II tools set
-them). The "Alignment / beamline time" tick box marks sessions that are not a user experiment.
+them). The "Alignment / maintenance / beamline time" tick box marks sessions that are not a user experiment.
 
 XRF plots: each Plot / Erf fit / Line center click is one log entry with the scan ID(s), element, monitor and
 result; the figures the plot opened are saved as PNG next to the activity log

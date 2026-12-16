@@ -11,6 +11,10 @@ exactly, so:
          failure. The out position itself does not need to be accurate.
 Refusals (nothing moved) raise Refused, so the GUI can show a plain warning instead of an error report.
 
+Moves are followed on the readback, not on the motor's 'done' (which can come while it still moves): progress
+is reported every progress_s, a move ends when the readback reaches the target or stops changing. A motor
+whose PV does not answer, or that does not start moving, is stopped and flagged with its ANC350 controller.
+
 Sequences: osa / bs / lens out and in, and the MLL "to cam11 view" / "to nanobeam" sequences of
 90-alignment.py (same checks, slit moves and XRF detector moves; motors moved with ophyd).
 Motors are looked up by their profile names ("mllbs.bsx") in the bsui namespace.
@@ -22,6 +26,7 @@ Example (GUI):
     run_in_thread(lambda report: move_out(globals(), params, ["osa"], report), reporter)
 """
 import json
+import os
 import threading
 import time
 
@@ -69,6 +74,83 @@ def resolve(ns, name):
     for part in rest:
         obj = getattr(obj, part)
     return obj
+
+
+def controller_of(name):
+    """ANC350 controller of a profile motor, e.g. 'ANC350-6' for 'mllbs.bsx' (from anc350.json), or ''."""
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "anc350.json"), encoding="utf-8") as f:
+            controllers = json.load(f)["controllers"]
+    except (OSError, ValueError, KeyError):
+        return ""
+    for ctl in controllers:
+        for motor in ctl["motors"]:
+            if name == motor.split(" (")[0] or f"= {name})" in motor:
+                return ctl["name"]
+    return ""
+
+
+def not_responding(name, what):
+    ctl = controller_of(name)
+    hint = f" Check {ctl} (IOC and power) on the ANC-350 tab." if ctl else ""
+    return f"{name} {what}.{hint}"
+
+
+def check_responding(motors, params):
+    """Raise Refused if a motor's PVs do not answer within connect_timeout_s (nothing is moved then)."""
+    silent = []
+    for name, m in motors.items():
+        wait = getattr(m, "wait_for_connection", None)
+        if wait is None:
+            continue
+        try:
+            wait(timeout=params["connect_timeout_s"])
+        except Exception:
+            silent.append(name)
+    if silent:
+        raise Refused(" ".join(not_responding(n, "is not responding (PV does not answer)") for n in silent) +
+                      " Nothing was moved.")
+
+
+def follow_move(motor, name, target, tol, params, report):
+    """
+    Move and follow the readback until it is within tol of target, or has stopped changing.
+
+    Returns:
+        final readback
+
+    Raises:
+        RuntimeError if the motor does not start moving within start_s, or the move takes over move_timeout_s
+        (the motor is stopped first)
+    """
+    start = motor.position
+    motor.move(target, wait=False)
+    t0 = last_report = time.time()
+    last, last_change, moved = start, t0, False
+    while True:
+        time.sleep(params["poll_s"])
+        pos, now = motor.position, time.time()
+        if abs(pos - target) <= tol:
+            return pos
+        if abs(pos - last) > params["still_um"]:
+            last, last_change = pos, now
+            moved = moved or abs(pos - start) > params["still_um"]
+        if moved and now - last_change >= params["settle_s"]:
+            return pos  # stopped short of the target; the caller decides
+        problem = None
+        if not moved and now - t0 >= params["start_s"]:
+            problem = not_responding(name, f"did not move (readback stays at {pos:.2f} um)")
+        elif now - t0 >= params["move_timeout_s"]:
+            problem = f"{name} still not at {target:g} um after {params['move_timeout_s']} s (at {pos:.2f} um)"
+        if problem:
+            try:
+                motor.stop()
+            except Exception:
+                pass
+            raise RuntimeError(f"{problem} The motor was stopped.")
+        if now - last_report >= params["progress_s"]:
+            report(f"{name} moving: at {pos:.1f} um, going to {target:g} um")
+            last_report = now
 
 
 def out_targets(params, groups):
@@ -125,8 +207,9 @@ def move_out(ns, params, groups, report):
     Raises:
         Refused if any motor is too far from 0 (nothing is moved or zeroed then)
     """
-    # 1. all motors must be at the focused position (0) before anything moves
+    # 1. all motors must answer and be at the focused position (0) before anything moves
     targets = out_targets(params, groups)
+    check_responding({n: resolve(ns, n) for n in targets}, params)
     motors = check_at_zero(ns, params, groups)
 
     # 2. the current reading becomes the new 0
@@ -140,8 +223,10 @@ def move_out(ns, params, groups, report):
     for i, (name, m) in enumerate(motors.items()):
         if i:
             time.sleep(params["pause_s"])
-        m.move(targets[name], wait=True, timeout=params["move_timeout_s"])
-        final[name] = m.position
+        final[name] = follow_move(m, name, targets[name], params["out_tolerance_um"], params, report)
+        if abs(final[name] - targets[name]) > params["out_tolerance_um"]:
+            raise RuntimeError(f"{name} move FAILED: stopped at {final[name]:.1f} um, out position is "
+                               f"{targets[name]:g} um")
         report(f"{name} moved to {final[name]:.1f} um (OUT, reached)")
     return final
 
@@ -160,10 +245,11 @@ def move_to_zero(motor, name, params, report):
     last_error = None
     for attempt in range(1, tries + 1):
         try:
-            motor.move(0, wait=True, timeout=params["move_timeout_s"])
-        except Exception as exc:  # stalled, stopped, timeout: count it as a failed try
-            last_error = exc
-        pos = motor.position
+            pos = follow_move(motor, name, 0, tol, params, report)
+        except RuntimeError as exc:
+            if "did not move" in str(exc) and attempt == 1:
+                raise  # not responding: retrying does not help
+            last_error, pos = exc, motor.position
         if abs(pos) <= tol:
             report(f"{name} moved to {pos:+.2f} um (IN, reached on try {attempt})")
             return pos
@@ -187,6 +273,7 @@ def move_in(ns, params, groups, report):
     Returns:
         {motor name: final position}
     """
+    check_responding({n: resolve(ns, n) for n in out_targets(params, groups)}, params)
     motors = check_not_in(ns, params, groups)
     final = {}
     for i, (name, motor) in enumerate(motors.items()):
