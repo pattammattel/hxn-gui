@@ -9398,7 +9398,7 @@ font: 15pt &quot;Modern No. 20&quot;;
                <item row="9" column="1" colspan="6">
                 <widget class="QLabel" name="label_anc350_note">
                  <property name="text">
-                  <string>Power and reboot act on ONE controller; its motors stop until it is back. Status is read when this tab opens and after each action.</string>
+                  <string>Power and reboot act on ONE controller; its motors stop until it is back. Status is read when this tab opens, with Refresh status, and after each action.</string>
                  </property>
                  <property name="wordWrap">
                   <bool>true</bool>

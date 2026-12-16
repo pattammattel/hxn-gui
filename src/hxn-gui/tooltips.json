@@ -351,7 +351,7 @@
     "pb_anc350_8_power_off": "Switch off ANC350-8 only (PDU outlet 8) after a warning that lists its motors; confirmed by the PDU readback. Its motors cannot move until it is powered on again.",
     "lbl_anc350_8_ioc": "IOC anc350-8: running (answers), NOT responding (down or restarting), or ? (devices not loaded).",
     "lbl_anc350_8_power": "Power of ANC350-8 from the ANC350 PDU: ON / OFF.",
-    "pb_anc350_refresh": "Read the IOC and power state of all ANC350 controllers again (also done when this tab opens).",
+    "pb_anc350_refresh": "Read the IOC and power state of all ANC350 controllers now. They are also read when this tab opens and after each Reboot / Power action (again a few times later while the controller comes back).",
     "pb_screenshot_1": "Screenshot of display 1 (leftmost). Saved as PNG and copied to the clipboard. Disabled if not connected.",
     "pb_screenshot_2": "Screenshot of display 2 (second from the left). Saved as PNG and copied to the clipboard. Disabled if not connected.",
     "pb_screenshot_3": "Screenshot of display 3 (third from the left). Saved as PNG and copied to the clipboard. Disabled if not connected.",

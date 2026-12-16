@@ -7,6 +7,10 @@ Each action asks for confirmation and lists the motors on that controller. PV re
 background thread (an IOC that is down would otherwise freeze the GUI for the timeout). Results go to the
 status bar, so they are also in the activity log.
 
+Status is read (no polling, to keep the GUI light): when the tab opens, with Refresh status, when an action
+has finished, and a few times later (refresh_after_*_s: a controller or IOC takes time to come back), the
+later ones only while the tab is on screen.
+
 Example:
     params = load_anc350_config("anc350.json")
     panel = Anc350Panel(params, lambda: (globals().get("anc350_iocs"), globals().get("anc350_pdu")), main_window)
@@ -103,7 +107,8 @@ class Anc350Panel(QtCore.QObject):
         self.relay = _Relay(self)
         self.relay.status.connect(self._show_status)
         self.relay.done.connect(self._action_done)
-        self.rows, self.threads = {}, []
+        self.rows, self.threads, self.reading = {}, [], False
+        self.page = root.findChild(QtWidgets.QWidget, params.get("tab", "tab_det_anc350"))
 
         def widget(cls, name):
             w = root.findChild(cls, name)
@@ -114,7 +119,10 @@ class Anc350Panel(QtCore.QObject):
         # 1. one row of .ui widgets per controller; motors text and buttons follow anc350.json
         for ctl in params["controllers"]:
             n = ctl["ioc"]
-            widget(QtWidgets.QLabel, f"lbl_anc350_{n}_motors").setText(motors_text(ctl))
+            motors = widget(QtWidgets.QLabel, f"lbl_anc350_{n}_motors")
+            motors.setText(motors_text(ctl))
+            if not ctl["motors"]:
+                motors.setStyleSheet("color: #c62828;")  # e.g. ANC350-2 and -7: nothing known on them
             buttons = {key: widget(QtWidgets.QPushButton, f"pb_anc350_{n}_{key}")
                        for key in ("reboot", "power_on", "power_off")}
             buttons["reboot"].clicked.connect(lambda _=False, c=ctl: self.reboot(c))
@@ -137,13 +145,21 @@ class Anc350Panel(QtCore.QObject):
         self.threads = [t for t in self.threads if t.is_alive()] + [thread]
         thread.start()
 
-    def refresh(self):
-        """Read the IOC and power state of all controllers in the background."""
+    def visible(self):
+        """True while the ANC-350 tab is on screen."""
+        return self.page is None or self.page.isVisible()
+
+    def refresh(self, show_reading=True):
+        """Read the IOC and power state of all controllers in the background (not while a read is running)."""
+        if self.reading:
+            return
         iocs, pdu = self.get_devices()
-        for row in self.rows.values():
-            self._set_label(row["ioc"], "reading...", "busy")
-            if row["ctl"].get("outlet"):
-                self._set_label(row["power"], "reading...", "busy")
+        if show_reading:
+            for row in self.rows.values():
+                self._set_label(row["ioc"], "reading...", "busy")
+                if row["ctl"].get("outlet"):
+                    self._set_label(row["power"], "reading...", "busy")
+        self.reading = True
         self._start(lambda: self.relay.status.emit(
             read_status(iocs, pdu, self.params["controllers"], self.params["connect_timeout_s"])))
 
@@ -152,6 +168,7 @@ class Anc350Panel(QtCore.QObject):
         label.setStyleSheet(STYLE[style])
 
     def _show_status(self, status):
+        self.reading = False
         for name, st in status.items():
             row = self.rows[name]
             ioc = {True: ("running", "good"), False: ("NOT responding", "bad"), None: ("?", "unknown")}[st["ioc"]]
@@ -161,8 +178,9 @@ class Anc350Panel(QtCore.QObject):
                 self._set_label(row["power"], *power)
 
     def _refresh_later(self, delays_s):
+        """Re-read after an action (e.g. while an IOC restarts), but only if the tab is still on screen."""
         for delay in delays_s:
-            QtCore.QTimer.singleShot(int(delay * 1000), self.refresh)
+            QtCore.QTimer.singleShot(int(delay * 1000), lambda: self.visible() and self.refresh(show_reading=False))
 
     # ---- actions ----
     def _device(self, ctl, kind):
@@ -232,5 +250,7 @@ class Anc350Panel(QtCore.QObject):
     def _action_done(self, name, text, ok):
         self._busy(self.rows[name]["ctl"], False)
         self.message.emit(text)
+        if self.visible():
+            self.refresh(show_reading=False)  # the state right after the action
         if not ok:
             QtWidgets.QMessageBox.critical(self.root, "ANC-350", text)
