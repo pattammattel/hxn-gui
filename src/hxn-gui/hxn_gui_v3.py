@@ -8,6 +8,7 @@ import os
 import sys
 import subprocess
 import time
+import threading
 import webbrowser
 import pyqtgraph as pg
 import xraydb
@@ -59,6 +60,7 @@ import scan_autolog
 import training_mode
 import motor_snapshot
 import mll_optics
+from anc350_panel import Anc350Panel, load_anc350_config
 from foil_wheel_widget import FoilWheelWidget
 from scan_progress import ScanProgress
 from qserver_monitor import QServerMonitor
@@ -3379,6 +3381,9 @@ class Ui(QtWidgets.QMainWindow):
 
         # Eiger attenuators A/B/C: write the ioLogic channel, then follow its readback (no RE, GUI not blocked)
         self._eiger_filter_target = {}
+        self._eiger_relay = _ResultRelay(self)  # status read in the background, shown on the GUI thread
+        self._eiger_relay.done.connect(self._show_eiger_filter_states)
+        self._eiger_reading = False
         for f in EIGER_FILTERS:
             getattr(self, f"pb_eiger_filter_{f}_in").clicked.connect(lambda _, f=f: self.set_eiger_filter(f, 1))
             getattr(self, f"pb_eiger_filter_{f}_out").clicked.connect(lambda _, f=f: self.set_eiger_filter(f, 0))
@@ -3390,6 +3395,11 @@ class Ui(QtWidgets.QMainWindow):
             button.clicked.connect(lambda checked, b=button, f=bank, t=thickness: self.set_attenuator(b, f, t, checked))
         # Read the filter status only when the Filters tab is opened (no live polling).
         self.tab_det_filters.installEventFilter(self)
+        # ANC-350 tab: reboot / power the ANC350 controllers (profile devices anc350_iocs, anc350_pdu)
+        self.anc350_panel = Anc350Panel(load_anc350_config(os.path.join(ui_path, "anc350.json")),
+                                        lambda: (globals().get("anc350_iocs"), globals().get("anc350_pdu")), self)
+        self.anc350_panel.message.connect(self.statusbar.showMessage)
+        self.tab_det_anc350.installEventFilter(self)  # read the status when the tab opens
         for bank in ("al_filter", "si_filter"):
             getattr(self, f"pb_{bank}_insert_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, True))
             getattr(self, f"pb_{bank}_remove_all").clicked.connect(lambda _, f=bank: self.set_attenuator_bank(f, False))
@@ -3834,6 +3844,8 @@ class Ui(QtWidgets.QMainWindow):
             self.refresh_attenuators()
         elif obj is self.tab_det_controls and event.type() == QtCore.QEvent.Type.Show:
             self.refresh_eiger_filters()
+        elif obj is self.tab_det_anc350 and event.type() == QtCore.QEvent.Type.Show:
+            self.anc350_panel.refresh()  # read when the tab opens (no polling)
         elif obj is self.energy and event.type() == QtCore.QEvent.Type.Show:
             if self.foil_wheel_widget.target is None:  # don't overwrite the 'moving' display
                 self.foil_wheel_widget.refresh()
@@ -3857,20 +3869,39 @@ class Ui(QtWidgets.QMainWindow):
         label.setToolTip(f"<p>Eiger filter {name.upper()}: {detail or text}</p>")
 
     def refresh_eiger_filters(self):
-        """Read the ioLogic readback (Sts) of each Eiger filter and show IN / OUT."""
+        """Read the ioLogic readback (Sts) of each Eiger filter in the background and show IN / OUT
+        (reading on the GUI thread froze the tab while the PVs connected)."""
         dev = globals().get("eiger_filters")
-        for f in EIGER_FILTERS:
-            if f in self._eiger_filter_target:
-                continue  # a command is still being confirmed
-            if dev is None:
+        names = [f for f in EIGER_FILTERS if f not in self._eiger_filter_target]  # skip ones being confirmed
+        if dev is None:
+            for f in names:
                 self._show_eiger_filter(f, "unknown", "eiger_filters is not defined in this session")
-                continue
-            try:
-                state = getattr(dev, f).get_state()
-            except Exception as exc:
-                self._show_eiger_filter(f, "error", f"cannot read: {exc}")
-                continue
-            self._show_eiger_filter(f, "in" if state == 1 else "out", f"readback {state} (1 = in, 0 = out)")
+            return
+        if self._eiger_reading or not names:
+            return
+        self._eiger_reading = True
+        for f in names:
+            self._show_eiger_filter(f, "moving", "reading the status...")
+
+        def read():
+            states = {}
+            for f in names:
+                try:
+                    states[f] = getattr(dev, f).get_state()
+                except Exception as exc:
+                    states[f] = exc
+            self._eiger_relay.done.emit(states)
+        threading.Thread(target=read, name="eiger_filter_status", daemon=True).start()
+
+    def _show_eiger_filter_states(self, states):
+        self._eiger_reading = False
+        for f, state in states.items():
+            if f in self._eiger_filter_target:
+                continue  # a command started meanwhile; its own readback wins
+            if isinstance(state, Exception):
+                self._show_eiger_filter(f, "error", f"cannot read: {state}")
+            else:
+                self._show_eiger_filter(f, "in" if state == 1 else "out", f"readback {state} (1 = in, 0 = out)")
 
     def set_eiger_filter(self, name, value):
         """
@@ -5254,6 +5285,11 @@ class liveStatus(QThread):
             except Exception:
                 # Silently continue if PV unavailable
                 pass
+
+class _ResultRelay(QObject):
+    """Hands a result from a worker thread to the GUI thread (done(result))."""
+    done = pyqtSignal(object)
+
 
 class liveUpdate(QThread):
 
