@@ -38,19 +38,23 @@ def jog_motor(gui, motor, step_box, notifier, neg=False):
     gui: the main window (needs .statusbar); notifier: a MotionNotifier connected to the status bar.
     """
     step = -step_box.value() if neg else step_box.value()
+    unit = step_box.suffix().strip() if hasattr(step_box, "suffix") else ""
+    start = motor.position
     target = motor.user_setpoint.get() + step
     try:
         status = motor.move(target, wait=False)
     except LimitError as exc:
         QMessageBox.warning(gui, "Move refused", f"{motor.name}: {exc}")
         return None
-    gui.statusbar.showMessage(f"{motor.name} moving to {target:.3f}")
+    by = f"{step:+g} {unit}".strip()
+    gui.statusbar.showMessage(f"{motor.name} moving by {by} from {start:.3f} to {target:.3f}")
 
     def finished(st):
         if st.success:
-            notifier.message.emit(f"{motor.name} reached {motor.position:.3f}")
+            notifier.message.emit(f"{motor.name} moved by {by} to {motor.position:.3f} (reached)")
         else:
-            notifier.message.emit(f"{motor.name} move FAILED (stalled, stopped or limit switch)")
+            notifier.message.emit(f"{motor.name} move by {by} FAILED at {motor.position:.3f} "
+                                  f"(stalled, stopped or limit switch)")
 
     status.add_callback(finished)
     return status

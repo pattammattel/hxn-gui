@@ -8,7 +8,7 @@ Files: <folder>/<prefix>_<dd-mm-YYYY-HH-MM-SS>.png, folder created if needed (fa
 
 Example:
     path = take_screenshot(1, prefix="Radiation_survey_step_9")   # display 1
-    path = take_screenshot(None)                                  # all displays in one image
+    path = take_screenshot(None)                                  # all displays stacked vertically
 """
 import datetime
 import os
@@ -105,6 +105,39 @@ def grab_display(display=None):
     return desktop.copy(crop)
 
 
+def _stack_displays(image, screens):
+    """Stack the captured displays from left to right, without resizing them."""
+    area = screens[0].geometry()
+    for screen in screens[1:]:
+        area = area.united(screen.geometry())
+    scale_x = image.width() / area.width()
+    scale_y = image.height() / area.height()
+    crops = []
+    for screen in screens:
+        geometry = screen.geometry()
+        left = round((geometry.x() - area.x()) * scale_x)
+        top = round((geometry.y() - area.y()) * scale_y)
+        right = round((geometry.x() - area.x() + geometry.width()) * scale_x)
+        bottom = round((geometry.y() - area.y() + geometry.height()) * scale_y)
+        crops.append(image.copy(left, top, right - left, bottom - top))
+
+    stacked = QtGui.QImage(max(crop.width() for crop in crops), sum(crop.height() for crop in crops),
+                           QtGui.QImage.Format.Format_RGB32)
+    stacked.fill(QtCore.Qt.GlobalColor.black)
+    painter = QtGui.QPainter(stacked)
+    y = 0
+    for crop in crops:
+        painter.drawImage(0, y, crop)
+        y += crop.height()
+    painter.end()
+    return stacked
+
+
+def grab_stacked():
+    """All displays stacked vertically (leftmost first, no resizing) as a QImage; easy to paste into notes."""
+    return _stack_displays(grab_display(None), list_displays())
+
+
 def screenshot_path(prefix="", folder=SCREENSHOT_DIR, display=None):
     """
     File path for a new screenshot; the folder is created (fallback FALLBACK_SCREENSHOT_DIR if not writable).
@@ -132,7 +165,7 @@ def screenshot_path(prefix="", folder=SCREENSHOT_DIR, display=None):
 
 def take_screenshot(display=None, prefix="", folder=SCREENSHOT_DIR, copy_to_clipboard=True):
     """
-    Save a screenshot of one display (or all) as PNG and copy it to the clipboard.
+    Save a screenshot of one display (or all stacked vertically) as PNG and copy it to the clipboard.
 
     Args:
         display: 1-based display number from the left, or None for all displays
@@ -143,7 +176,7 @@ def take_screenshot(display=None, prefix="", folder=SCREENSHOT_DIR, copy_to_clip
     Returns:
         str path of the saved file
     """
-    image = grab_display(display)
+    image = grab_stacked() if display is None else grab_display(display)
     path = screenshot_path(prefix, folder, display)
     if not image.save(path):
         raise OSError(f"Could not write {path}")

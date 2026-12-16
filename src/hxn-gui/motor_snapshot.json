@@ -1,0 +1,270 @@
+{
+  "_about": "Motor snapshots (see motor_snapshot.py). After a motor move on one of the tabs below, once motion has been quiet for settle_s, every PV listed for that tab (plus 'always') is read and written to the activity log, grouped by device. Names and PVs follow the bluesky profile (hxn-profile-collection/startup), e.g. dcm.p, m2.pf, s5.hgap. Note: S5 H/V are swapped at EPICS level, so the GUI's S5 horizontal is s5.vgap here. Screenshots: on the tabs in 'screenshot_checkboxes', all displays (stacked vertically) are saved as JPEG in <activity log dir>/<date>/motor_snapshots/ when that tab's checkbox is ticked; none while training mode is on (it takes its own).",
+  "settle_s": 2.0,
+  "screenshot_checkboxes": {
+    "alignment_tab": "cb_alignment_screenshots",
+    "energy": "cb_energy_screenshots"
+  },
+  "screenshot_quality": 80,
+  "motion_patterns": [
+    "moved",
+    "moving",
+    "Moving",
+    "reached",
+    "FAILED",
+    "IN BEAM",
+    "in the beam",
+    "(confirmed by readback)",
+    " IN",
+    " OUT"
+  ],
+  "motion_click_prefixes": [
+    "pb_move_",
+    "pb_mll_",
+    "pb_foil_",
+    "pb_al_filter_",
+    "pb_si_filter_",
+    "pb_eiger_",
+    "pb_SSA2_",
+    "pb_S5_",
+    "pb_ssa2_",
+    "pb_s5_",
+    "pb_center_ssa2",
+    "pb_CAM6_",
+    "pb_FS_",
+    "pb_energy_change_w_sid",
+    "pb_movezpz1_energy",
+    "pb_zpbsy_",
+    "pb_osa_",
+    "pb_zp_nanobeam",
+    "pb_zp_cam11_view",
+    "pb_MoveZPZ1AbsPos",
+    "pb_zp_rot_move_",
+    "pb_zp_rot_rotate_to",
+    "pb_apply_zp_rot_align_corr",
+    "pb_mlls_to_",
+    "pb_rot_align_",
+    "pb_cam6",
+    "pb_cam11IN",
+    "pb_dexela_IN",
+    "pb_dexela_OUT",
+    "pb_vortex",
+    "pb_merlinIN",
+    "pb_merlinOUT",
+    "pb_merlin_filter",
+    "pb_telescope",
+    "pb_laser_in"
+  ],
+  "always": {
+    "beam": {
+      "energy_kev": "XF:03ID{}Energy-I",
+      "ic1": "XF:03IDC-ES{Sclr:2}_cts1.B",
+      "ic2": "XF:03IDC-ES{Sclr:2}_cts1.C",
+      "ic3": "XF:03IDC-ES{Sclr:2}_cts1.D",
+      "scan_id": "XF:03IDC-ES{Status}ScanID-I"
+    }
+  },
+  "tabs": {
+    "energy": {
+      "ugap": {
+        "gap": "SR:C3-ID:G1{IVU20:1-Ax:Gap}-Mtr.RBV"
+      },
+      "dcm": {
+        "th": "XF:03IDA-OP{Mon:1-Ax:Bragg}Mtr.RBV",
+        "x": "XF:03IDA-OP{Mon:1-Ax:X}Mtr.RBV",
+        "p": "XF:03IDA-OP{Mon:1-Ax:P}Mtr.RBV",
+        "r": "XF:03IDA-OP{Mon:1-Ax:R}Mtr.RBV"
+      },
+      "m1_hcm": {
+        "x": "XF:03IDA-OP{Mir:1-Ax:X}Mtr.RBV",
+        "y": "XF:03IDA-OP{Mir:1-Ax:Y}Mtr.RBV",
+        "p": "XF:03IDA-OP{Mir:1-Ax:P}Mtr.RBV",
+        "b": "XF:03IDA-OP{Mir:1-Ax:Bend}Mtr.RBV"
+      },
+      "m2_hfm": {
+        "x": "XF:03IDA-OP{Mir:2-Ax:X}Mtr.RBV",
+        "y": "XF:03IDA-OP{Mir:2-Ax:Y}Mtr.RBV",
+        "p": "XF:03IDA-OP{Mir:2-Ax:P}Mtr.RBV",
+        "b": "XF:03IDA-OP{Mir:2-Ax:Bend}Mtr.RBV",
+        "pf": "XF:03IDA-OP{HFM:1-Ax:PF}Mtr.RBV"
+      },
+      "vms": {
+        "y": "XF:03IDA-OP{VMS:1-Ax:Y}Mtr.RBV",
+        "p": "XF:03IDA-OP{VMS:1-Ax:P}Mtr.RBV",
+        "yu": "XF:03IDA-OP{VMS:1-Ax:YU}Mtr.RBV",
+        "yd": "XF:03IDA-OP{VMS:1-Ax:YD}Mtr.RBV",
+        "tx": "XF:03IDA-OP{VMS:1-Ax:TX}Mtr.RBV",
+        "ys": "XF:03IDA-OP{VMS:1-Ax:YS}Mtr.RBV",
+        "pf": "XF:03IDA-OP{VMS:1-Ax:PF}Mtr.RBV"
+      },
+      "ssa2": {
+        "hgap": "XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
+        "vgap": "XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV"
+      },
+      "fs1": {
+        "y": "XF:03IDA-OP{FS:1-Ax:Y}Mtr.RBV"
+      },
+      "cam6": {
+        "x": "XF:03IDC-OP{Stg:CAM6-Ax:X}Mtr.RBV",
+        "y": "XF:03IDC-OP{Stg:CAM6-Ax:Y}Mtr.RBV"
+      },
+      "foil_wheel": {
+        "position": "XF:03IDC-OP{Slt:3-Ax:Outb}Mtr.RBV"
+      },
+      "zp": {
+        "zpz1": "XF:03IDC-ES{MCS:1-Ax:zpz1}Mtr.RBV"
+      }
+    },
+    "alignment_tab": {
+      "ssa2": {
+        "hgap": "XF:03IDC-OP{Slt:SSA2-Ax:XAp}Mtr.RBV",
+        "vgap": "XF:03IDC-OP{Slt:SSA2-Ax:YAp}Mtr.RBV",
+        "hcen": "XF:03IDC-OP{Slt:SSA2-Ax:X}Mtr.RBV",
+        "vcen": "XF:03IDC-OP{Slt:SSA2-Ax:Y}Mtr.RBV"
+      },
+      "s5": {
+        "hgap": "XF:03IDC-ES{Slt:5-Ax:Hgap}Mtr.RBV",
+        "vgap": "XF:03IDC-ES{Slt:5-Ax:Vgap}Mtr.RBV",
+        "hcen": "XF:03IDC-ES{Slt:5-Ax:Hcen}Mtr.RBV",
+        "vcen": "XF:03IDC-ES{Slt:5-Ax:Vcen}Mtr.RBV"
+      },
+      "zposa": {
+        "zposax": "XF:03IDC-ES{ANC350:5-Ax:0}Mtr.RBV",
+        "zposay": "XF:03IDC-ES{ANC350:5-Ax:1}Mtr.RBV",
+        "zposaz": "XF:03IDC-ES{ANC350:5-Ax:2}Mtr.RBV"
+      },
+      "zpbs": {
+        "zpbsx": "XF:03IDC-ES{ANC350:8-Ax:0}Mtr.RBV",
+        "zpbsy": "XF:03IDC-ES{ANC350:8-Ax:1}Mtr.RBV",
+        "zpbsz": "XF:03IDC-ES{ANC350:8-Ax:2}Mtr.RBV"
+      },
+      "zp": {
+        "zpz1": "XF:03IDC-ES{MCS:1-Ax:zpz1}Mtr.RBV"
+      },
+      "zps": {
+        "zpsth": "XF:03IDC-ES{SC210:1-Ax:1}Mtr.RBV",
+        "smarx": "XF:03IDC-ES{SPod:1-Ax:2}Pos-I",
+        "smary": "XF:03IDC-ES{SPod:1-Ax:3}Pos-I",
+        "smarz": "XF:03IDC-ES{SPod:1-Ax:1}Pos-I"
+      },
+      "mllosa": {
+        "osax": "XF:03IDC-ES{ANC350:4-Ax:2}Mtr.RBV",
+        "osay": "XF:03IDC-ES{ANC350:4-Ax:3}Mtr.RBV",
+        "osaz": "XF:03IDC-ES{ANC350:4-Ax:4}Mtr.RBV"
+      },
+      "mllbs": {
+        "bsx": "XF:03IDC-ES{ANC350:6-Ax:0}Mtr.RBV",
+        "bsy": "XF:03IDC-ES{ANC350:6-Ax:1}Mtr.RBV"
+      },
+      "vmll": {
+        "vx": "XF:03IDC-ES{ANC350:5-Ax:3}Mtr.RBV",
+        "vy": "XF:03IDC-ES{ANC350:5-Ax:4}Mtr.RBV",
+        "vz": "XF:03IDC-ES{ANC350:3-Ax:3}Mtr.RBV"
+      },
+      "hmll": {
+        "hx": "XF:03IDC-ES{ANC350:8-Ax:5}Mtr.RBV",
+        "hy": "XF:03IDC-ES{ANC350:4-Ax:0}Mtr.RBV",
+        "hz": "XF:03IDC-ES{ANC350:4-Ax:1}Mtr.RBV"
+      },
+      "smlld": {
+        "dsx": "XF:03IDC-ES{ANC350:6-Ax:2}Mtr.RBV",
+        "dsy": "XF:03IDC-ES{MCS:1-Ax:mlldiffy}Mtr.RBV",
+        "dsz": "XF:03IDC-ES{ANC350:6-Ax:3}Mtr.RBV",
+        "dsth": "XF:03IDC-ES{MCS:3-Ax:diffsth}Mtr.RBV",
+        "sbx": "XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
+        "sbz": "XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV"
+      },
+      "fdet1": {
+        "x": "XF:03IDC-ES{Det:Vort-Ax:X}Mtr.RBV",
+        "y": "XF:03IDC-ES{Det:Vort-Ax:Y}Mtr.RBV",
+        "z": "XF:03IDC-ES{Det:Vort-Ax:Z}Mtr.RBV"
+      },
+      "diff": {
+        "x": "XF:03IDC-ES{Diff-Ax:X}Mtr.RBV",
+        "y1": "XF:03IDC-ES{Diff-Ax:Y1}Mtr.RBV",
+        "y2": "XF:03IDC-ES{Diff-Ax:Y2}Mtr.RBV",
+        "z": "XF:03IDC-ES{Diff-Ax:Z}Mtr.RBV",
+        "cz": "XF:03IDC-ES{Diff-Ax:C3}Mtr.RBV"
+      },
+      "al_filter_in": {
+        "1600": "XF:03IDC-ES{Flt:1}Status1",
+        "800": "XF:03IDC-ES{Flt:1}Status2",
+        "400": "XF:03IDC-ES{Flt:1}Status3",
+        "200": "XF:03IDC-ES{Flt:1}Status4"
+      },
+      "si_filter_in": {
+        "1200": "XF:03IDC-ES{Flt:2}Status1",
+        "600": "XF:03IDC-ES{Flt:2}Status2",
+        "300": "XF:03IDC-ES{Flt:2}Status3",
+        "110": "XF:03IDC-ES{Flt:2}Status4"
+      },
+      "eiger_filter_in": {
+        "a": "XF:03IDC-ES{IO:1}DO:2-Sts",
+        "b": "XF:03IDC-ES{IO:1}DO:3-Sts",
+        "c": "XF:03IDC-ES{IO:1}DO:5-Sts"
+      }
+    },
+    "scan_tab": {
+      "zps": {
+        "smarx": "XF:03IDC-ES{SPod:1-Ax:2}Pos-I",
+        "smary": "XF:03IDC-ES{SPod:1-Ax:3}Pos-I",
+        "smarz": "XF:03IDC-ES{SPod:1-Ax:1}Pos-I",
+        "zpsth": "XF:03IDC-ES{SC210:1-Ax:1}Mtr.RBV",
+        "zpssx": "XF:03IDC-ES{Ppmac:1-zpssx}Mtr.RBV",
+        "zpssy": "XF:03IDC-ES{Ppmac:1-zpssy}Mtr.RBV",
+        "zpssz": "XF:03IDC-ES{Ppmac:1-zpssz}Mtr.RBV"
+      },
+      "zp": {
+        "zpz1": "XF:03IDC-ES{MCS:1-Ax:zpz1}Mtr.RBV"
+      },
+      "smlld": {
+        "dsx": "XF:03IDC-ES{ANC350:6-Ax:2}Mtr.RBV",
+        "dsy": "XF:03IDC-ES{MCS:1-Ax:mlldiffy}Mtr.RBV",
+        "dsz": "XF:03IDC-ES{ANC350:6-Ax:3}Mtr.RBV",
+        "dsth": "XF:03IDC-ES{MCS:3-Ax:diffsth}Mtr.RBV",
+        "sbx": "XF:03IDC-ES{ANC350:4-Ax:5}Mtr.RBV",
+        "sbz": "XF:03IDC-ES{ANC350:3-Ax:2}Mtr.RBV",
+        "dssx": "XF:03IDC-ES{Ppmac:1-dssx}Mtr.RBV",
+        "dssy": "XF:03IDC-ES{Ppmac:1-dssy}Mtr.RBV",
+        "dssz": "XF:03IDC-ES{Ppmac:1-dssz}Mtr.RBV"
+      },
+      "fdet1": {
+        "x": "XF:03IDC-ES{Det:Vort-Ax:X}Mtr.RBV",
+        "y": "XF:03IDC-ES{Det:Vort-Ax:Y}Mtr.RBV",
+        "z": "XF:03IDC-ES{Det:Vort-Ax:Z}Mtr.RBV"
+      },
+      "diff": {
+        "x": "XF:03IDC-ES{Diff-Ax:X}Mtr.RBV",
+        "y1": "XF:03IDC-ES{Diff-Ax:Y1}Mtr.RBV",
+        "y2": "XF:03IDC-ES{Diff-Ax:Y2}Mtr.RBV",
+        "z": "XF:03IDC-ES{Diff-Ax:Z}Mtr.RBV",
+        "cz": "XF:03IDC-ES{Diff-Ax:C3}Mtr.RBV"
+      },
+      "dexela": {
+        "x": "XF:03IDC-ES{Stg:FPDet-Ax:X}Mtr.RBV",
+        "y": "XF:03IDC-ES{Stg:FPDet-Ax:Y}Mtr.RBV"
+      },
+      "cam6": {
+        "x": "XF:03IDC-OP{Stg:CAM6-Ax:X}Mtr.RBV",
+        "y": "XF:03IDC-OP{Stg:CAM6-Ax:Y}Mtr.RBV"
+      },
+      "al_filter_in": {
+        "1600": "XF:03IDC-ES{Flt:1}Status1",
+        "800": "XF:03IDC-ES{Flt:1}Status2",
+        "400": "XF:03IDC-ES{Flt:1}Status3",
+        "200": "XF:03IDC-ES{Flt:1}Status4"
+      },
+      "si_filter_in": {
+        "1200": "XF:03IDC-ES{Flt:2}Status1",
+        "600": "XF:03IDC-ES{Flt:2}Status2",
+        "300": "XF:03IDC-ES{Flt:2}Status3",
+        "110": "XF:03IDC-ES{Flt:2}Status4"
+      },
+      "eiger_filter_in": {
+        "a": "XF:03IDC-ES{IO:1}DO:2-Sts",
+        "b": "XF:03IDC-ES{IO:1}DO:3-Sts",
+        "c": "XF:03IDC-ES{IO:1}DO:5-Sts"
+      }
+    }
+  }
+}
