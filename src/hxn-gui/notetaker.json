@@ -1,0 +1,17 @@
+{
+  "_about": "Beamline notes with the auto-beamline-notetaker repo (see notes_launcher.py). It runs as a separate program in its own pixi environment: pixi run --manifest-path <repo>/pixi.toml python -m notetaker <current log> --collect <log root> --out-dir <output_dir> --link-images. One notebook per proposal (all GUI sessions and days), or per day for alignment time / no proposal. Refreshed every refresh_minutes while something new is logged; after idle_hours without anything new the refresh stops until the next action. Without pixi, the GUI's Python runs it.",
+  "repo": "/nsls2/data2/hxn/legacy/users/data_collection/auto-beamline-notetaker",
+  "pixi": "pixi",
+  "output_dir": "/data/users/current_user/notes",
+  "fallback_output_dir": "~/beamline_notes",
+  "image_dirs": [
+    "/data/users/current_user/screenshots"
+  ],
+  "timeout_s": 300,
+  "refresh_minutes": 2,
+  "live_seconds": 4,
+  "idle_hours": 2,
+  "link_images": true,
+  "collect_days": 30,
+  "on_close": true
+}
